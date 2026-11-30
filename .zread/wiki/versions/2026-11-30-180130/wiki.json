@@ -1,0 +1,237 @@
+{
+  "id": "2026-11-30-180130",
+  "generated_at": "2026-11-30T15:01:30.07989Z",
+  "language": "en",
+  "pages": [
+    {
+      "slug": "1-overview-the-inter-app-share-seam-for-the-zuraffa-ecosystem",
+      "title": "Overview: The Inter-App Share Seam for the Zuraffa Ecosystem",
+      "file": "1-overview-the-inter-app-share-seam-for-the-zuraffa-ecosystem.md",
+      "section": "Get Started",
+      "level": "Beginner"
+    },
+    {
+      "slug": "2-quick-start-install-wire-and-handle-your-first-share",
+      "title": "Quick Start: Install, Wire, and Handle Your First Share",
+      "file": "2-quick-start-install-wire-and-handle-your-first-share.md",
+      "section": "Get Started",
+      "level": "Beginner"
+    },
+    {
+      "slug": "3-receiving-the-boot-time-initial-share-repeatably-until-reset",
+      "title": "Receiving the Boot-Time Initial Share, Repeatably Until Reset",
+      "file": "3-receiving-the-boot-time-initial-share-repeatably-until-reset.md",
+      "section": "Get Started",
+      "group": "Everyday Usage Recipes",
+      "level": "Beginner"
+    },
+    {
+      "slug": "4-consuming-live-shares-from-the-broadcast-stream",
+      "title": "Consuming Live Shares from the Broadcast Stream",
+      "file": "4-consuming-live-shares-from-the-broadcast-stream.md",
+      "section": "Get Started",
+      "group": "Everyday Usage Recipes",
+      "level": "Beginner"
+    },
+    {
+      "slug": "5-recording-sent-messages-to-drive-share-menu-suggestions",
+      "title": "Recording Sent Messages to Drive Share-Menu Suggestions",
+      "file": "5-recording-sent-messages-to-drive-share-menu-suggestions.md",
+      "section": "Get Started",
+      "group": "Everyday Usage Recipes",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "6-sending-text-and-files-through-the-native-share-surface",
+      "title": "Sending Text and Files Through the Native Share Surface",
+      "file": "6-sending-text-and-files-through-the-native-share-surface.md",
+      "section": "Get Started",
+      "group": "Everyday Usage Recipes",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "7-running-the-example-app-in-platform-and-in-memory-modes",
+      "title": "Running the Example App in Platform and In-Memory Modes",
+      "file": "7-running-the-example-app-in-platform-and-in-memory-modes.md",
+      "section": "Get Started",
+      "group": "Setup, Examples, and Migration",
+      "level": "Beginner"
+    },
+    {
+      "slug": "8-migrating-from-zikzak_share_handler",
+      "title": "Migrating from zikzak_share_handler",
+      "file": "8-migrating-from-zikzak_share_handler.md",
+      "section": "Get Started",
+      "group": "Setup, Examples, and Migration",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "9-local-verification-and-ci-parity-with-scripts-local_ci-sh",
+      "title": "Local Verification and CI Parity with scripts/local_ci.sh",
+      "file": "9-local-verification-and-ci-parity-with-scripts-local_ci-sh.md",
+      "section": "Get Started",
+      "group": "Setup, Examples, and Migration",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "10-two-seams-one-facade-port-adapter-architecture-explained",
+      "title": "Two Seams, One Facade: Port/Adapter Architecture Explained",
+      "file": "10-two-seams-one-facade-port-adapter-architecture-explained.md",
+      "section": "Deep Dive",
+      "group": "Architecture and Composition",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "11-composition-root-and-lazy-singleton-dependency-injection",
+      "title": "Composition Root and Lazy-Singleton Dependency Injection",
+      "file": "11-composition-root-and-lazy-singleton-dependency-injection.md",
+      "section": "Deep Dive",
+      "group": "Architecture and Composition",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "12-layer-map-domain-data-and-platform-responsibilities",
+      "title": "Layer Map: Domain, Data, and Platform Responsibilities",
+      "file": "12-layer-map-domain-data-and-platform-responsibilities.md",
+      "section": "Deep Dive",
+      "group": "Architecture and Composition",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "13-sharedmedia-and-sharedattachment-entity-shapes",
+      "title": "SharedMedia and SharedAttachment Entity Shapes",
+      "file": "13-sharedmedia-and-sharedattachment-entity-shapes.md",
+      "section": "Deep Dive",
+      "group": "Domain Model",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "14-attachment-type-declaration-order-as-wire-vocabulary",
+      "title": "Attachment Type Declaration Order as Wire Vocabulary",
+      "file": "14-attachment-type-declaration-order-as-wire-vocabulary.md",
+      "section": "Deep Dive",
+      "group": "Domain Model",
+      "level": "Advanced"
+    },
+    {
+      "slug": "15-zorphy-code-generation-immutability-and-json-fidelity",
+      "title": "Zorphy Code Generation, Immutability, and JSON Fidelity",
+      "file": "15-zorphy-code-generation-immutability-and-json-fidelity.md",
+      "section": "Deep Dive",
+      "group": "Domain Model",
+      "level": "Advanced"
+    },
+    {
+      "slug": "16-channel-names-nine-key-wire-maps-and-the-type-tagged-codec",
+      "title": "Channel Names, Nine-Key Wire Maps, and the Type-Tagged Codec",
+      "file": "16-channel-names-nine-key-wire-maps-and-the-type-tagged-codec.md",
+      "section": "Deep Dive",
+      "group": "Inbound Transport and Wire Protocol",
+      "level": "Advanced"
+    },
+    {
+      "slug": "17-pigeon-reply-envelopes-result-error-and-channel-error-semantics",
+      "title": "Pigeon Reply Envelopes: Result, Error, and Channel-Error Semantics",
+      "file": "17-pigeon-reply-envelopes-result-error-and-channel-error-semantics.md",
+      "section": "Deep Dive",
+      "group": "Inbound Transport and Wire Protocol",
+      "level": "Advanced"
+    },
+    {
+      "slug": "18-the-apple-path-decoding-quirk-and-the-kisweb-short-circuit",
+      "title": "The Apple Path Decoding Quirk and the kIsWeb Short-Circuit",
+      "file": "18-the-apple-path-decoding-quirk-and-the-kisweb-short-circuit.md",
+      "section": "Deep Dive",
+      "group": "Inbound Transport and Wire Protocol",
+      "level": "Advanced"
+    },
+    {
+      "slug": "19-event-channel-broadcast-guarantees-and-stream-identity",
+      "title": "Event-Channel Broadcast Guarantees and Stream Identity",
+      "file": "19-event-channel-broadcast-guarantees-and-stream-identity.md",
+      "section": "Deep Dive",
+      "group": "Inbound Transport and Wire Protocol",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "20-sharesendresult-and-the-single-error-path-contract",
+      "title": "ShareSendResult and the Single-Error-Path Contract",
+      "file": "20-sharesendresult-and-the-single-error-path-contract.md",
+      "section": "Deep Dive",
+      "group": "Outbound Send Seam",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "21-share_plus-as-a-hidden-implementation-detail",
+      "title": "share_plus as a Hidden Implementation Detail",
+      "file": "21-share_plus-as-a-hidden-implementation-detail.md",
+      "section": "Deep Dive",
+      "group": "Outbound Send Seam",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "22-in-memory-adapters-as-pure-dart-test-doubles",
+      "title": "In-Memory Adapters as Pure-Dart Test Doubles",
+      "file": "22-in-memory-adapters-as-pure-dart-test-doubles.md",
+      "section": "Deep Dive",
+      "group": "Outbound Send Seam",
+      "level": "Beginner"
+    },
+    {
+      "slug": "23-android-kotlin-plugin-and-dynamic-shortcut-donation",
+      "title": "Android Kotlin Plugin and Dynamic Shortcut Donation",
+      "file": "23-android-kotlin-plugin-and-dynamic-shortcut-donation.md",
+      "section": "Deep Dive",
+      "group": "Native Implementations",
+      "level": "Advanced"
+    },
+    {
+      "slug": "24-ios-and-macos-swift-plugins-url-schemes-and-intent-donation",
+      "title": "iOS and macOS Swift Plugins, URL Schemes, and Intent Donation",
+      "file": "24-ios-and-macos-swift-plugins-url-schemes-and-intent-donation.md",
+      "section": "Deep Dive",
+      "group": "Native Implementations",
+      "level": "Advanced"
+    },
+    {
+      "slug": "25-enforcing-dart-native-consistency-against-silent-drift",
+      "title": "Enforcing Dart–Native Consistency Against Silent Drift",
+      "file": "25-enforcing-dart-native-consistency-against-silent-drift.md",
+      "section": "Deep Dive",
+      "group": "Native Implementations",
+      "level": "Advanced"
+    },
+    {
+      "slug": "26-spec-driven-tdd-specs-tasks-and-the-evidence-chain",
+      "title": "Spec-Driven TDD: Specs, Tasks, and the Evidence Chain",
+      "file": "26-spec-driven-tdd-specs-tasks-and-the-evidence-chain.md",
+      "section": "Deep Dive",
+      "group": "Quality System and Release Engineering",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "27-mutation-testing-and-the-zero-survived-standard",
+      "title": "Mutation Testing and the Zero-Survived Standard",
+      "file": "27-mutation-testing-and-the-zero-survived-standard.md",
+      "section": "Deep Dive",
+      "group": "Quality System and Release Engineering",
+      "level": "Advanced"
+    },
+    {
+      "slug": "28-path-dependency-guard-and-fleet-mono-version-alignment",
+      "title": "Path-Dependency Guard and Fleet Mono-Version Alignment",
+      "file": "28-path-dependency-guard-and-fleet-mono-version-alignment.md",
+      "section": "Deep Dive",
+      "group": "Quality System and Release Engineering",
+      "level": "Intermediate"
+    },
+    {
+      "slug": "29-platform-support-matrix-and-publish-readiness-checklist",
+      "title": "Platform Support Matrix and Publish Readiness Checklist",
+      "file": "29-platform-support-matrix-and-publish-readiness-checklist.md",
+      "section": "Deep Dive",
+      "group": "Quality System and Release Engineering",
+      "level": "Beginner"
+    }
+  ]
+}
