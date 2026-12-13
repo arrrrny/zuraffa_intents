@@ -4,28 +4,25 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_intents/tdd/002-publishable-plugin/a6_subject.dart'
     as subject;
+import 'package:zuraffa_intents/testing.dart';
 import 'package:zuraffa_intents/zuraffa_intents.dart';
 
 void main() {
   group('A6 (AC-6)', () {
-    test('A6 — each yields the identical lazy-singleton instance', () {
-      final getIt = subject.subject_a6();
-      registerShareIntentDependencies(getIt);
+    test('A6 — each yields the identical lazy-singleton instance', () async {
+      final module = subject.subject_a6();
+      expect((await module.start(ZfaContext.root())).isOk, isTrue);
       expect(
-        identical(getIt<ShareIntentPort>(), getIt<ShareIntentPort>()),
+        identical(module.useCases, module.useCases),
         isTrue,
-        reason: 'port is a lazy singleton',
+        reason: 'the use-case set is a stable singleton',
       );
-      expect(
-        identical(getIt<ShareIntentService>(), getIt<ShareIntentService>()),
-        isTrue,
-        reason: 'service is a lazy singleton',
-      );
-      expect(getIt<ShareIntentPort>(), isA<MethodChannelShareIntentPort>());
-      expect(getIt<ShareIntentService>().port, same(getIt<ShareIntentPort>()));
-      getIt.reset();
+      expect(module.useCases!.port, isA<MockIntentsPort>());
+      expect(module.useCases!.port, same(module.port));
+      await module.stop();
 
       // Direct construction keeps the spec-001 in-memory default.
       final direct = ShareIntentService();

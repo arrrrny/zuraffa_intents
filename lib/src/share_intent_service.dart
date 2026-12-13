@@ -1,5 +1,4 @@
 import 'package:flutter/services.dart';
-import 'package:get_it/get_it.dart';
 
 import 'data/intents/in_memory_share_intent_adapter.dart';
 import 'data/outbound/in_memory_share_sender_adapter.dart';
@@ -116,35 +115,4 @@ class ShareIntentService {
       anchor: anchor,
     );
   }
-}
-
-/// Registers the share-intent stack onto [getIt]: the method-channel
-/// driver (the real native share pipeline) as the inbound
-/// [ShareIntentPort], the share_plus-wrapping send driver (the real
-/// outbound share surface) as the outbound [ShareSenderPort], and the
-/// service bound to both — lazy singletons, so repeated resolution
-/// yields the identical instances. Pure-Dart/test contexts that want the
-/// [InMemoryShareIntentAdapter]/[InMemoryShareSenderAdapter] construct
-/// [ShareIntentService] directly or register their own port bindings
-/// first.
-///
-/// Pass [binaryMessenger] to route the underlying platform channels over a
-/// custom messenger (tests, background isolates). Defaults to the default
-/// messenger.
-void registerShareIntentDependencies(
-  GetIt getIt, {
-  BinaryMessenger? binaryMessenger,
-}) {
-  getIt.registerLazySingleton<ShareIntentPort>(
-    () => MethodChannelShareIntentPort(binaryMessenger: binaryMessenger),
-  );
-  getIt.registerLazySingleton<ShareSenderPort>(
-    () => SharePlusShareSenderPort(),
-  );
-  getIt.registerLazySingleton<ShareIntentService>(
-    () => ShareIntentService(
-      port: getIt<ShareIntentPort>(),
-      senderPort: getIt<ShareSenderPort>(),
-    ),
-  );
 }

@@ -18,9 +18,12 @@ import 'package:zuraffa_intents/src/domain/entities/shared_attachment/shared_att
 import 'package:zuraffa_intents/src/domain/entities/shared_media/shared_media.dart';
 
 /// Subject for behavior U5: the base carrier.
-SharedMedia subject_u5() => SharedMedia(
+SharedMedia subject_u5() => SharedMedia.fromTrusted(
   attachments: [
-    SharedAttachment(path: '/tmp/a.png', type: SharedAttachmentType.image),
+    SharedAttachment.fromTrusted(
+      path: '/tmp/a.png',
+      type: SharedAttachmentType.image,
+    ),
   ],
   content: 'original',
   speakableGroupName: 'Mom',

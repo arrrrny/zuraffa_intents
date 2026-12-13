@@ -5,7 +5,8 @@
 // ignore_for_file: non_constant_identifier_names
 library;
 
-import 'package:get_it/get_it.dart';
+import '../../src/mock/mock_intents_port.dart';
+import '../../src/module/intents_module.dart';
 
-/// Subject for behavior A6: a fresh, scoped composition root.
-GetIt subject_a6() => GetIt.asNewInstance();
+/// Subject for behavior A6: a fresh module composition.
+IntentsModule subject_a6() => IntentsModule(port: MockIntentsPort());

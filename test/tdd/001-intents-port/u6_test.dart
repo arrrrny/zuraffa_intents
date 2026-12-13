@@ -27,7 +27,7 @@ void main() {
         expect(await port.getInitialSharedMedia(), isNull);
 
         // Stored: reads are repeatable until reset.
-        final share = SharedMedia(content: 'boot-share');
+        final share = SharedMedia.fromTrusted(content: 'boot-share');
         port.storeInitial(share);
         final first = await port.getInitialSharedMedia();
         final second = await port.getInitialSharedMedia();

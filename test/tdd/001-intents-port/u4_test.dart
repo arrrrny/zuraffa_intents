@@ -46,7 +46,7 @@ void main() {
         expect(populated.imageFilePath, '/tmp/sender.png');
         expect(populated.subject, 'Hello');
 
-        final back = SharedMedia.fromJson(populated.toJson());
+        final back = SharedMedia.fromJson(populated.toJson()).getOrThrow();
         expect(back.attachments, populated.attachments);
         expect(back.recipientIdentifiers, populated.recipientIdentifiers);
         expect(
@@ -64,12 +64,18 @@ void main() {
         // Whole-instance equality is pinned on the scalar-field carrier
         // (FR-005's scalar-field equality contract); the populated
         // carrier's nested list is compared field-by-field above.
-        final scalarOnly = SharedMedia(content: 'x', speakableGroupName: 'y');
-        expect(SharedMedia.fromJson(scalarOnly.toJson()), scalarOnly);
+        final scalarOnly = SharedMedia.fromTrusted(
+          content: 'x',
+          speakableGroupName: 'y',
+        );
+        expect(
+          SharedMedia.fromJson(scalarOnly.toJson()).getOrThrow(),
+          scalarOnly,
+        );
 
         final minimal = subject.minimal_u4();
         final minimalJson = minimal.toJson();
-        final minimalBack = SharedMedia.fromJson(minimalJson);
+        final minimalBack = SharedMedia.fromJson(minimalJson).getOrThrow();
         expect(minimalBack, minimal);
         expect(
           minimalJson.containsKey('content'),

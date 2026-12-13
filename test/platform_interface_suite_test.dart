@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_intents/zuraffa_intents.dart';
 
 /// Spec `002-publishable-plugin` — the platform-interface layer that turns
@@ -17,13 +17,16 @@ import 'package:zuraffa_intents/zuraffa_intents.dart';
 /// Written test-first; the implementation lands in the green phase
 /// (tasks 3.x).
 
-SharedMedia _fullMedia() => SharedMedia(
+SharedMedia _fullMedia() => SharedMedia.fromTrusted(
   attachments: [
-    SharedAttachment(
+    SharedAttachment.fromTrusted(
       path: '/tmp/pic%20name.jpg',
       type: SharedAttachmentType.image,
     ),
-    SharedAttachment(path: '/tmp/clip.mp4', type: SharedAttachmentType.video),
+    SharedAttachment.fromTrusted(
+      path: '/tmp/clip.mp4',
+      type: SharedAttachmentType.video,
+    ),
   ],
   recipientIdentifiers: const ['r-1', null, 'r-3'],
   conversationIdentifier: 'conv-42',
@@ -36,9 +39,9 @@ SharedMedia _fullMedia() => SharedMedia(
 );
 
 /// A URI-encoded variant used to observe the apple-like quirk.
-SharedMedia _encodedMedia() => SharedMedia(
+SharedMedia _encodedMedia() => SharedMedia.fromTrusted(
   attachments: [
-    SharedAttachment(
+    SharedAttachment.fromTrusted(
       path: 'file:///var/mobile/pic%20name.jpg',
       type: SharedAttachmentType.image,
     ),
@@ -59,7 +62,7 @@ void main() {
         'for every vocabulary kind', () {
       expect(
         sharedAttachmentWireMap(
-          SharedAttachment(
+          SharedAttachment.fromTrusted(
             path: '/tmp/pic.jpg',
             type: SharedAttachmentType.image,
           ),
@@ -68,7 +71,7 @@ void main() {
       );
       expect(
         sharedAttachmentWireMap(
-          SharedAttachment(
+          SharedAttachment.fromTrusted(
             path: '/tmp/clip.mp4',
             type: SharedAttachmentType.video,
           ),
@@ -77,7 +80,7 @@ void main() {
       );
       expect(
         sharedAttachmentWireMap(
-          SharedAttachment(
+          SharedAttachment.fromTrusted(
             path: '/tmp/voice.m4a',
             type: SharedAttachmentType.audio,
           ),
@@ -86,7 +89,7 @@ void main() {
       );
       expect(
         sharedAttachmentWireMap(
-          SharedAttachment(
+          SharedAttachment.fromTrusted(
             path: '/tmp/report.pdf',
             type: SharedAttachmentType.file,
           ),
@@ -126,7 +129,9 @@ void main() {
       });
 
       // A minimal media keeps all nine keys, nulls preserved.
-      final minimal = sharedMediaWireMap(SharedMedia(content: 'hi'));
+      final minimal = sharedMediaWireMap(
+        SharedMedia.fromTrusted(content: 'hi'),
+      );
       expect(minimal.keys.length, 9);
       expect(minimal['attachments'], isNull);
       expect(minimal['recipientIdentifiers'], isNull);
@@ -291,7 +296,7 @@ void main() {
         (message) async {
           return <Object?, Object?>{
             'result': sharedMediaWireMap(
-              SharedMedia(
+              SharedMedia.fromTrusted(
                 content: 'boot share',
                 conversationIdentifier: 'conv-9',
               ),
@@ -647,19 +652,23 @@ void main() {
       expect(plain.port, isA<InMemoryShareIntentAdapter>());
     });
 
-    test('U35: registerShareIntentDependencies binds ShareIntentPort to the '
-        'method-channel driver and the service to that port, both lazy '
-        'singletons', () {
-      final getIt = GetIt.instance..reset();
-      registerShareIntentDependencies(getIt);
+    test('U35: IntentsModule starts the method-channel platform and exposes '
+        'one stable use-case set over that port', () async {
+      final module = IntentsModule(
+        port: MethodChannelZuraffaIntentsPlatform(
+          binaryMessenger:
+              TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger,
+        ),
+      );
+      final started = await module.start(ZfaContext.root());
+      expect(started.isOk, isTrue);
 
-      final port = getIt<ShareIntentPort>();
-      expect(port, isA<MethodChannelShareIntentPort>());
-      expect(identical(port, getIt<ShareIntentPort>()), isTrue);
+      final port = module.useCases!.port;
+      expect(port, isA<MethodChannelZuraffaIntentsPlatform>());
+      expect(identical(port, module.useCases!.port), isTrue);
 
-      final service = getIt<ShareIntentService>();
-      expect(identical(service, getIt<ShareIntentService>()), isTrue);
-      expect(identical(service.port, port), isTrue);
+      await module.stop();
+      expect(module.isStarted, isFalse);
     });
   });
 
@@ -933,7 +942,8 @@ void main() {
         // Adjacency: the pin must sit directly above the open-URL hook
         // declaration — somewhere-after alone would miss the skew case
         // where the selector gets pinned onto an earlier method.
-        const anchored = '$pin\n    public func handleOpen(_ urls: [URL]) -> Bool';
+        const anchored =
+            '$pin\n    public func handleOpen(_ urls: [URL]) -> Bool';
         expect(
           macosPlugin,
           contains(anchored),

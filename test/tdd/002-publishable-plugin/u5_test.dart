@@ -27,7 +27,7 @@ void main() {
           channel,
           (message) async => <Object?, Object?>{
             'result': sharedMediaWireMap(
-              SharedMedia(
+              SharedMedia.fromTrusted(
                 content: 'boot share',
                 conversationIdentifier: 'conv-9',
               ),

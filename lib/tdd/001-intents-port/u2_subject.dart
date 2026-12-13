@@ -17,5 +17,7 @@ import 'package:zuraffa_intents/src/domain/entities/enums/shared_attachment_type
 import 'package:zuraffa_intents/src/domain/entities/shared_attachment/shared_attachment.dart';
 
 /// Subject for behavior U2.
-SharedAttachment subject_u2() =>
-    SharedAttachment(path: '/tmp/a.png', type: SharedAttachmentType.image);
+SharedAttachment subject_u2() => SharedAttachment.fromTrusted(
+  path: '/tmp/a.png',
+  type: SharedAttachmentType.image,
+);

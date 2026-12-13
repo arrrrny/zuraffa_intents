@@ -13,6 +13,10 @@
 
 analyzer:
   exclude:
+    # Generated archetype output is not linted: zorphy 3.8.1 emits one unused
+    # local in the polymorphic `fromWire` dispatch (a generator defect tracked
+    # upstream), and the `--fatal-infos` gate must judge hand-written code.
+    - "**/*.zorphy.dart"
     - build/**
     - android/**
     - ios/**

@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:get_it/get_it.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_core/runtime.dart';
+import 'package:zuraffa_intents/testing.dart';
 import 'package:zuraffa_intents/zuraffa_intents.dart';
 
 /// Spec `001-intents-port` — the pure-Dart reimplementation of the
@@ -59,10 +60,16 @@ class ScriptedShareIntentPort implements ShareIntentPort {
   Stream<SharedMedia> get sharedMediaStream => _stream;
 }
 
-SharedMedia _fullMedia() => SharedMedia(
+SharedMedia _fullMedia() => SharedMedia.fromTrusted(
   attachments: [
-    SharedAttachment(path: '/tmp/pic.jpg', type: SharedAttachmentType.image),
-    SharedAttachment(path: '/tmp/clip.mp4', type: SharedAttachmentType.video),
+    SharedAttachment.fromTrusted(
+      path: '/tmp/pic.jpg',
+      type: SharedAttachmentType.image,
+    ),
+    SharedAttachment.fromTrusted(
+      path: '/tmp/clip.mp4',
+      type: SharedAttachmentType.video,
+    ),
   ],
   recipientIdentifiers: const ['r-1', null, 'r-3'],
   conversationIdentifier: 'conv-42',
@@ -95,7 +102,7 @@ void main() {
 
   group('SharedAttachment entity (FR-002, FR-003)', () {
     test('U2: copyWith replaces only the given field', () {
-      final attachment = SharedAttachment(
+      final attachment = SharedAttachment.fromTrusted(
         path: '/tmp/pic.jpg',
         type: SharedAttachmentType.image,
       );
@@ -111,11 +118,11 @@ void main() {
 
     test('U3: equality is field-based — same path+type equal with matching '
         'hashCode; different path or type unequal', () {
-      final a = SharedAttachment(
+      final a = SharedAttachment.fromTrusted(
         path: '/tmp/pic.jpg',
         type: SharedAttachmentType.image,
       );
-      final b = SharedAttachment(
+      final b = SharedAttachment.fromTrusted(
         path: '/tmp/pic.jpg',
         type: SharedAttachmentType.image,
       );
@@ -126,7 +133,7 @@ void main() {
         a,
         isNot(
           equals(
-            SharedAttachment(
+            SharedAttachment.fromTrusted(
               path: '/tmp/other.jpg',
               type: SharedAttachmentType.image,
             ),
@@ -137,7 +144,7 @@ void main() {
         a,
         isNot(
           equals(
-            SharedAttachment(
+            SharedAttachment.fromTrusted(
               path: '/tmp/pic.jpg',
               type: SharedAttachmentType.file,
             ),
@@ -147,12 +154,13 @@ void main() {
     });
 
     test('U4: toJson → fromJson round-trips path and type exactly', () {
-      final attachment = SharedAttachment(
+      final attachment = SharedAttachment.fromTrusted(
         path: '/tmp/voice.m4a',
         type: SharedAttachmentType.audio,
       );
 
-      final decoded = SharedAttachment.fromJson(attachment.toJson());
+      final decoded = SharedAttachment.fromJson(attachment.toJson())
+          .getOrThrow();
 
       expect(decoded.path, '/tmp/voice.m4a');
       expect(decoded.type, SharedAttachmentType.audio);
@@ -164,7 +172,7 @@ void main() {
         'fields incl. nested attachments and a null recipient element', () {
       final media = _fullMedia();
 
-      final decoded = SharedMedia.fromJson(media.toJson());
+      final decoded = SharedMedia.fromJson(media.toJson()).getOrThrow();
 
       expect(decoded.conversationIdentifier, 'conv-42');
       expect(decoded.content, 'Look at this');
@@ -183,14 +191,14 @@ void main() {
 
     test('U6: a minimal media round-trips equivalently and its JSON omits '
         'the absent fields', () {
-      final media = SharedMedia();
+      final media = SharedMedia.fromTrusted();
 
       final json = media.toJson();
       expect(json.containsKey('attachments'), isFalse);
       expect(json.containsKey('content'), isFalse);
       expect(json.containsKey('subject'), isFalse);
 
-      final decoded = SharedMedia.fromJson(json);
+      final decoded = SharedMedia.fromJson(json).getOrThrow();
       expect(decoded.attachments, isNull);
       expect(decoded.recipientIdentifiers, isNull);
       expect(decoded.conversationIdentifier, isNull);
@@ -208,7 +216,7 @@ void main() {
 
       final replaced = media.copyWith(
         attachments: [
-          SharedAttachment(
+          SharedAttachment.fromTrusted(
             path: '/tmp/report.pdf',
             type: SharedAttachmentType.file,
           ),
@@ -226,12 +234,12 @@ void main() {
 
     test('U8: scalar-field equality is field-based with consistent '
         'hashCode', () {
-      final a = SharedMedia(
+      final a = SharedMedia.fromTrusted(
         content: 'hello',
         subject: 's',
         conversationIdentifier: 'c',
       );
-      final b = SharedMedia(
+      final b = SharedMedia.fromTrusted(
         content: 'hello',
         subject: 's',
         conversationIdentifier: 'c',
@@ -243,7 +251,7 @@ void main() {
         a,
         isNot(
           equals(
-            SharedMedia(
+            SharedMedia.fromTrusted(
               content: 'hello',
               subject: 's',
               conversationIdentifier: 'other',
@@ -264,10 +272,10 @@ void main() {
     test('U10: a stored initial share is served verbatim and repeatably '
         'across reads until reset', () async {
       final adapter = InMemoryShareIntentAdapter();
-      final share = SharedMedia(
+      final share = SharedMedia.fromTrusted(
         content: 'boot share',
         attachments: [
-          SharedAttachment(
+          SharedAttachment.fromTrusted(
             path: '/tmp/a.png',
             type: SharedAttachmentType.image,
           ),
@@ -285,7 +293,7 @@ void main() {
 
     test('U11: reset clears the stored share and is idempotent', () async {
       final adapter = InMemoryShareIntentAdapter();
-      adapter.storeInitial(SharedMedia(content: 'once'));
+      adapter.storeInitial(SharedMedia.fromTrusted(content: 'once'));
 
       await adapter.resetInitialSharedMedia();
       expect(await adapter.getInitialSharedMedia(), isNull);
@@ -348,7 +356,7 @@ void main() {
       ]);
       await Future<void>.delayed(Duration.zero);
 
-      adapter.emit(SharedMedia(content: 'live share'));
+      adapter.emit(SharedMedia.fromTrusted(content: 'live share'));
 
       final received = await both;
       expect(received, hasLength(2));
@@ -372,13 +380,13 @@ void main() {
       final earlyReceived = <SharedMedia>[];
       final earlySub = adapter.sharedMediaStream.listen(earlyReceived.add);
       await Future<void>.delayed(Duration.zero);
-      adapter.emit(SharedMedia(content: 'early'));
+      adapter.emit(SharedMedia.fromTrusted(content: 'early'));
       await Future<void>.delayed(Duration.zero);
 
       final lateReceived = <SharedMedia>[];
       final lateSub = adapter.sharedMediaStream.listen(lateReceived.add);
       await Future<void>.delayed(Duration.zero);
-      adapter.emit(SharedMedia(content: 'late'));
+      adapter.emit(SharedMedia.fromTrusted(content: 'late'));
       await Future<void>.delayed(Duration.zero);
 
       expect(earlyReceived.map((m) => m.content).toList(), ['early', 'late']);
@@ -398,7 +406,7 @@ void main() {
       expect(await service.getInitialSharedMedia(), isNull);
 
       (service.port as InMemoryShareIntentAdapter).storeInitial(
-        SharedMedia(content: 'boot'),
+        SharedMedia.fromTrusted(content: 'boot'),
       );
       expect((await service.getInitialSharedMedia())!.content, 'boot');
 
@@ -446,10 +454,23 @@ void main() {
         isTrue,
       );
 
-      final getIt = GetIt.instance..reset();
-      registerShareIntentDependencies(getIt);
-      final resolved = getIt<ShareIntentService>();
-      expect(identical(resolved, getIt<ShareIntentService>()), isTrue);
+      final module = IntentsModule(port: MockIntentsPort());
+      final started = await module.start(ZfaContext.root());
+      expect(started.isOk, isTrue, reason: 'the module starts');
+      expect(module.isStarted, isTrue);
+      final resolved = module.useCases!;
+      expect(
+        identical(resolved, module.useCases),
+        isTrue,
+        reason: 'the use-case set is a stable singleton',
+      );
+      expect(
+        identical(resolved.port, module.port),
+        isTrue,
+        reason: 'the use cases run over the injected port',
+      );
+      await module.stop();
+      expect(module.isStarted, isFalse, reason: 'stop is idempotent');
     });
   });
 }

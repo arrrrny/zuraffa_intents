@@ -21,7 +21,7 @@ void main() {
         final codec = subject.subject_u3();
         expect(codec, isA<StandardMessageCodec>());
 
-        final media = SharedMedia(content: 'tagged');
+        final media = SharedMedia.fromTrusted(content: 'tagged');
         final data = codec.encodeMessage(media)!;
         final decoded = codec.decodeMessage(data);
         expect(decoded, isA<SharedMedia>());

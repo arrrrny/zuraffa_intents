@@ -51,7 +51,7 @@ class InMemoryShareIntentAdapter implements ShareIntentPort {
     String? serviceName,
   }) async {
     _sentMessageRecords.add(
-      SharedMedia(
+      SharedMedia.fromTrusted(
         conversationIdentifier: conversationIdentifier,
         speakableGroupName: conversationName,
         serviceName: serviceName,

@@ -1,3 +1,31 @@
+## 8.0.0-dev.37 - 2026-12-13
+
+The v8 migration of the share seam (issue #30). The public v7 facade
+(`ShareIntentService`, `ShareIntentPort`, `ShareSenderPort`, the method-channel
+driver and the wire codec) stays source-compatible; everything below is
+additive.
+
+- **Typed v8 port**: `IntentsPort` / `ZuraffaIntentsPlatform` take a trailing
+  `ZfaContext` and answer `Future<Result<T, AppFailure>>` (or a cancellation-
+  aware `Stream`). Channel errors normalize into the kernel failure
+  vocabulary: `MissingPluginException` → `intents.unsupported_platform`,
+  malformed payloads → `intents.malformed_payload`, channel errors →
+  `intents.channel_error`.
+- **Domain commands**: `@ZorphyIntent` command family (`ShareCommand` and its
+  leaves) separates validated commands from platform-share payloads.
+- **UseCase boundary**: `ShareCommandGateway`, `ReadInitialShareUseCase`,
+  `ResetInitialShareUseCase`, `WatchSharesUseCase`,
+  `RecordSentMessageUseCase`, `SendTextUseCase`, `SendFilesUseCase` and the
+  `IntentsUseCases` bundle. No platform callback writes to a widget.
+- **`IntentsModule implements ZfaModule`** (`id: zuraffa_intents`) with the
+  kernel's `registerDescriptors` / `configure` / `start` / `stop` lifecycle.
+- **Mock-first testing**: deterministic `ShareFixtures`, `MockIntentsPort`
+  driven by `MockScenarioPolicy` (happyPath, empty, failure, timeout,
+  cancelled) and the privacy-filtered `ShareUiProjection` UI projection.
+- **zorphy 3.8.1**: entities migrated to the v3 archetypes
+  (`@ZorphyValue`) and regenerated; `zuraffa_core 8.0.0-dev.37` replaces
+  `zuraffa`; `get_it` is removed from the package and the example.
+
 ## 7.6.1 - 2026-11-20
 
 7.6.1: pub.dev score improvements across the fleet — added a pana-recognized example/README.md to 12 packages (zuraffa_observability, session, storage, graphql, minio, tui, ffi, vendure, flutter, inappwebview, ocr, purchase); cleared all analyzer infos in zuraffa and zuraffa_flutter (deprecated flutter/material.dart -> material_ui, withOpacity -> withValues) for 50/50 static analysis.

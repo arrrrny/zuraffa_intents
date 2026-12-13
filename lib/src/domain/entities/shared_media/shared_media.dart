@@ -3,11 +3,10 @@ import 'package:zorphy_annotation/zorphy_annotation.dart';
 import '../shared_attachment/shared_attachment.dart';
 
 part 'shared_media.zorphy.dart';
-part 'shared_media.g.dart';
 
 /// Shared media entity — everything the platform share sheet handed to
 /// the app: the boot-time initial share and every live share event.
-@Zorphy(generateJson: true)
+@ZorphyValue()
 abstract class $SharedMedia {
   /// Shared attachments (images, videos, pdfs…), each with a type and a
   /// device path.

@@ -25,31 +25,31 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:get_it/get_it.dart';
 import 'package:zuraffa_intents/zuraffa_intents.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // The plugin's composition root: binds ShareIntentPort to the
-  // method-channel driver and ShareIntentService to that port (lazy
-  // singletons). Swap-in for tests: GetIt.reset() + register again.
-  registerShareIntentDependencies(GetIt.instance);
-  final service = GetIt.instance<ShareIntentService>();
-  runApp(ShareIntentsApp(initialService: service));
+  // The plugin's platform wiring: the method-channel drivers behind the
+  // facade. Swap in the in-memory adapters for tests by constructing
+  // ShareIntentService directly.
+  runApp(ShareIntentsApp(initialService: ShareIntentService.platform()));
 }
 
 class ShareIntentsApp extends StatelessWidget {
   const ShareIntentsApp({super.key, this.initialService});
 
-  /// Injectable for tests: omit it to use the GetIt-registered platform
-  /// service (see [main]).
+  /// Injectable for tests: omit it to use the platform service (see
+  /// [main]).
   final ShareIntentService? initialService;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'zuraffa_intents example',
-      theme: ThemeData(colorSchemeSeed: const Color(0xFF7B61FF), useMaterial3: true),
+      theme: ThemeData(
+        colorSchemeSeed: const Color(0xFF7B61FF),
+        useMaterial3: true,
+      ),
       home: ShareIntentsPage(service: initialService),
     );
   }
@@ -81,7 +81,7 @@ class _ShareIntentsPageState extends State<ShareIntentsPage> {
   @override
   void initState() {
     super.initState();
-    _bindService(widget.service ?? GetIt.instance<ShareIntentService>());
+    _bindService(widget.service ?? ShareIntentService.platform());
     _readInitialShare();
   }
 
@@ -121,19 +121,17 @@ class _ShareIntentsPageState extends State<ShareIntentsPage> {
       await _service.recordSentMessage(
         conversationIdentifier: _conversationId.text.trim(),
         conversationName: _conversationName.text.trim(),
-        conversationImageFilePath:
-            _conversationImage.text.trim().isEmpty
-                ? null
-                : _conversationImage.text.trim(),
+        conversationImageFilePath: _conversationImage.text.trim().isEmpty
+            ? null
+            : _conversationImage.text.trim(),
         serviceName: _serviceName.text.trim().isEmpty
             ? null
             : _serviceName.text.trim(),
       );
       setState(() => _error = null);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('suggestion recorded')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('suggestion recorded')));
     } on PlatformException catch (error) {
       setState(() => _error = 'code=${error.code} message=${error.message}');
     }
@@ -144,10 +142,13 @@ class _ShareIntentsPageState extends State<ShareIntentsPage> {
   void _simulateInitialShare() {
     final port = _service.port as InMemoryShareIntentAdapter;
     port.storeInitial(
-      SharedMedia(
+      SharedMedia.fromTrusted(
         content: 'Check this out',
         attachments: [
-          SharedAttachment(path: '/tmp/pic.jpg', type: SharedAttachmentType.image),
+          SharedAttachment.fromTrusted(
+            path: '/tmp/pic.jpg',
+            type: SharedAttachmentType.image,
+          ),
         ],
       ),
     );
@@ -156,7 +157,7 @@ class _ShareIntentsPageState extends State<ShareIntentsPage> {
 
   void _simulateLiveShare() {
     (_service.port as InMemoryShareIntentAdapter).emit(
-      SharedMedia(content: 'hello from the share sheet'),
+      SharedMedia.fromTrusted(content: 'hello from the share sheet'),
     );
   }
 
@@ -180,7 +181,7 @@ class _ShareIntentsPageState extends State<ShareIntentsPage> {
             value: _demoMode,
             onChanged: (demo) => setState(() {
               _bindService(
-                demo ? ShareIntentService() : GetIt.instance<ShareIntentService>(),
+                demo ? ShareIntentService() : ShareIntentService.platform(),
               );
               _events.clear();
               _readInitialShare();
@@ -208,10 +209,12 @@ class _ShareIntentsPageState extends State<ShareIntentsPage> {
               key: const Key('initial-share'),
               leading: const Icon(Icons.launch),
               title: const Text('Boot-time initial share'),
-              subtitle: Text(_initialShare == null
-                  ? 'nothing stored'
-                  : '${_initialShare!.content ?? '(no content)'}'
-                    ' — ${_describe(_initialShare!)}'),
+              subtitle: Text(
+                _initialShare == null
+                    ? 'nothing stored'
+                    : '${_initialShare!.content ?? '(no content)'}'
+                          ' — ${_describe(_initialShare!)}',
+              ),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -253,11 +256,15 @@ class _ShareIntentsPageState extends State<ShareIntentsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Live share stream (${_events.length})',
-                      style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    'Live share stream (${_events.length})',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   if (_events.isEmpty)
-                    const Text('no live shares yet — share something into the app'),
+                    const Text(
+                      'no live shares yet — share something into the app',
+                    ),
                   for (final media in _events)
                     ListTile(
                       key: Key('event-${_events.indexOf(media)}'),
@@ -276,33 +283,39 @@ class _ShareIntentsPageState extends State<ShareIntentsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Record sent message',
-                      style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    'Record sent message',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   TextField(
                     key: const Key('field-conversation-id'),
                     controller: _conversationId,
                     decoration: const InputDecoration(
-                        labelText: 'conversationIdentifier (required)'),
+                      labelText: 'conversationIdentifier (required)',
+                    ),
                   ),
                   TextField(
                     key: const Key('field-conversation-name'),
                     controller: _conversationName,
                     decoration: const InputDecoration(
-                        labelText: 'conversationName (required) → speakableGroupName'),
+                      labelText:
+                          'conversationName (required) → speakableGroupName',
+                    ),
                   ),
                   TextField(
                     key: const Key('field-conversation-image'),
                     controller: _conversationImage,
                     decoration: const InputDecoration(
-                        labelText:
-                            'conversationImageFilePath (optional) → imageFilePath'),
+                      labelText: 'conversationImageFilePath (optional) → imageFilePath',
+                    ),
                   ),
                   TextField(
                     key: const Key('field-service-name'),
                     controller: _serviceName,
                     decoration: const InputDecoration(
-                        labelText: 'serviceName (optional)'),
+                      labelText: 'serviceName (optional)',
+                    ),
                   ),
                   const SizedBox(height: 8),
                   FilledButton(
