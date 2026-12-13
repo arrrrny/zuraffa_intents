@@ -28,5 +28,22 @@ void main() {
       final direct = ShareIntentService();
       expect(direct.port, isA<InMemoryShareIntentAdapter>());
     });
+
+    test('A6 — the default module wires the method-channel platform', () {
+      final module = IntentsModule();
+      expect(module.port, isA<MethodChannelZuraffaIntentsPlatform>());
+    });
+
+    test(
+      'A6 — start registers the platform globally and stop resets it',
+      () async {
+        final module = IntentsModule();
+        final port = module.port as MethodChannelZuraffaIntentsPlatform;
+        await module.start(ZfaContext.root());
+        expect(identical(ZuraffaIntentsPlatform.instance, port), isTrue);
+        await module.stop();
+        expect(identical(ZuraffaIntentsPlatform.instance, port), isFalse);
+      },
+    );
   });
 }

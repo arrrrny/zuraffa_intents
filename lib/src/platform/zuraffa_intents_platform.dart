@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:zuraffa_core/runtime.dart';
 
@@ -59,7 +59,9 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
        _supported =
            supported ??
            (!kIsWeb &&
-               (Platform.isAndroid || Platform.isIOS || Platform.isMacOS));
+               (defaultTargetPlatform == TargetPlatform.android ||
+                   defaultTargetPlatform == TargetPlatform.iOS ||
+                   defaultTargetPlatform == TargetPlatform.macOS));
 
   final ShareIntentPort _inbound;
   final ShareSenderPort _outbound;
@@ -67,6 +69,31 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
 
   @override
   bool get isSupported => _supported;
+
+  /// The boundary policy for one thrown platform error: the closed
+  /// [AppFailure] vocabulary, shared by the [Result] methods and the live
+  /// stream so no raw channel error reaches a caller.
+  static AppFailure _normalize(Object error, [StackTrace? stackTrace]) {
+    if (error is AppFailure) return error;
+    if (error is MissingPluginException) {
+      return IntentsFailure.unsupportedPlatform('$error');
+    }
+    if (error is PlatformException) {
+      if (error.code == 'channel-error') {
+        return IntentsFailure.channelError(
+          error.message ?? 'Unable to establish connection on channel.',
+        );
+      }
+      return AppFailure.unexpected(
+        code: error.code,
+        message: error.message ?? error.code,
+      );
+    }
+    if (error is TypeError || error is FormatException || error is RangeError) {
+      return IntentsFailure.malformedPayload('$error');
+    }
+    return AppFailure.from(error, stackTrace ?? StackTrace.current);
+  }
 
   Future<Result<T, AppFailure>> _guard<T>(
     ZfaContext context,
@@ -81,29 +108,8 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
       return Ok<T, AppFailure>(value);
     } on ZfaContextAbortedException catch (aborted) {
       return Err<T, AppFailure>(aborted.failure);
-    } on MissingPluginException catch (error) {
-      return Err<T, AppFailure>(IntentsFailure.unsupportedPlatform('$error'));
-    } on PlatformException catch (error) {
-      if (error.code == 'channel-error') {
-        return Err<T, AppFailure>(
-          IntentsFailure.channelError(
-            error.message ?? 'Unable to establish connection on channel.',
-            code: error.code,
-          ),
-        );
-      }
-      return Err<T, AppFailure>(
-        AppFailure.unexpected(
-          code: error.code,
-          message: error.message ?? error.code,
-        ),
-      );
-    } on TypeError catch (error) {
-      return Err<T, AppFailure>(IntentsFailure.malformedPayload('$error'));
-    } on FormatException catch (error) {
-      return Err<T, AppFailure>(IntentsFailure.malformedPayload('$error'));
     } catch (error, stackTrace) {
-      return Err<T, AppFailure>(AppFailure.from(error, stackTrace));
+      return Err<T, AppFailure>(_normalize(error, stackTrace));
     }
   }
 
@@ -223,7 +229,7 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
           },
           onError: (Object error, StackTrace stackTrace) {
             if (closed) return;
-            controller.addError(error, stackTrace);
+            controller.addError(_normalize(error, stackTrace), stackTrace);
           },
           onDone: finish,
         );

@@ -13,10 +13,11 @@
 
 analyzer:
   exclude:
-    # Generated archetype output is not linted: zorphy 3.8.1 emits one unused
-    # local in the polymorphic `fromWire` dispatch (a generator defect tracked
-    # upstream), and the `--fatal-infos` gate must judge hand-written code.
-    - "**/*.zorphy.dart"
+    # zorphy 3.8.1 emits one unused local in this file's polymorphic `fromWire`
+    # dispatch (a generator defect tracked upstream), and the `--fatal-infos`
+    # gate must stay green. Only that generated file is excluded; the rest of
+    # the generated output stays analyzed.
+    - "lib/src/domain/commands/share_command.zorphy.dart"
     - build/**
     - android/**
     - ios/**

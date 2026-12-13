@@ -139,12 +139,41 @@ void main() {
       final received = await shares.shares.take(2).toList();
       expect(received, ShareFixtures.liveShares());
     });
+
+    test('seeded live shares are not replayed to a later subscriber', () async {
+      final port = MockIntentsPort();
+      final first = await port
+          .watchSharedMedia(ZfaContext.root())
+          .take(2)
+          .toList();
+      expect(first, ShareFixtures.liveShares());
+
+      final later = <SharedMedia>[];
+      final subscription = port
+          .watchSharedMedia(ZfaContext.root())
+          .listen(later.add);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await subscription.cancel();
+
+      expect(later, isEmpty);
+    });
   });
 
   group('malformed payload', () {
     test('a decoding error becomes a typed boundary failure', () async {
       final platform = MethodChannelZuraffaIntentsPlatform(
         inbound: _ScriptedInbound(error: TypeError()),
+        outbound: _RecordingOutbound(),
+      );
+      final result = await platform.getInitialSharedMedia(ZfaContext.root());
+
+      expect(result.isErr, isTrue);
+      expect(result.errorOrNull?.code, IntentsFailureCodes.malformedPayload);
+    });
+
+    test('an out-of-range wire index is a typed boundary failure', () async {
+      final platform = MethodChannelZuraffaIntentsPlatform(
+        inbound: _ScriptedInbound(error: RangeError('index out of range')),
         outbound: _RecordingOutbound(),
       );
       final result = await platform.getInitialSharedMedia(ZfaContext.root());
@@ -197,6 +226,34 @@ void main() {
       expect(errors, hasLength(1));
       expect(errors.single, isA<AppFailure>());
     });
+
+    test(
+      'a live-stream channel error is normalized, not forwarded raw',
+      () async {
+        final inbound = _ScriptedInbound();
+        final platform = MethodChannelZuraffaIntentsPlatform(
+          inbound: inbound,
+          outbound: _RecordingOutbound(),
+        );
+        final errors = <Object>[];
+        final subscription = platform
+            .watchSharedMedia(ZfaContext.root())
+            .listen((_) {}, onError: errors.add);
+
+        inbound.controller.addError(
+          PlatformException(code: 'channel-error', message: 'boom'),
+        );
+        await Future<void>.delayed(Duration.zero);
+        await subscription.cancel();
+
+        expect(errors, hasLength(1));
+        expect(errors.single, isA<AppFailure>());
+        expect(
+          (errors.single as AppFailure).code,
+          IntentsFailureCodes.channelError,
+        );
+      },
+    );
   });
 
   group('unsupported platform', () {

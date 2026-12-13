@@ -26,6 +26,11 @@ final class MockIntentsPort implements IntentsPort {
        _live = List<SharedMedia>.of(liveShares ?? ShareFixtures.liveShares()) {
     _controller = StreamController<SharedMedia>.broadcast(
       onListen: () {
+        // The real adapter is a non-replaying broadcast stream: the seeded
+        // fixtures are emitted once, for the first listener, and never
+        // replayed to a later subscriber.
+        if (_replayed) return;
+        _replayed = true;
         for (final share in _live) {
           _controller.add(share);
         }
@@ -43,6 +48,7 @@ final class MockIntentsPort implements IntentsPort {
   SharedMedia? _lastDelivered;
   bool _resetSinceDelivery = false;
   final List<SharedMedia> _live;
+  bool _replayed = false;
   final List<SharedMedia> _sentMessageRecords = [];
   final List<ShareSendRecord> _sendRecords = [];
   late final StreamController<SharedMedia> _controller;

@@ -75,5 +75,10 @@ final class IntentsModule extends ZfaModule {
     if (!_started) return;
     _started = false;
     _useCases = null;
+    final port = _port;
+    if (port is ZuraffaIntentsPlatform &&
+        identical(ZuraffaIntentsPlatform.instance, port)) {
+      ZuraffaIntentsPlatform.reset();
+    }
   }
 }

@@ -2,8 +2,19 @@
 
 The v8 migration of the share seam (issue #30). The public v7 facade
 (`ShareIntentService`, `ShareIntentPort`, `ShareSenderPort`, the method-channel
-driver and the wire codec) stays source-compatible; everything below is
-additive.
+driver and the wire codec) stays source-compatible, but v8 is a breaking
+release around it:
+
+- `registerShareIntentDependencies` is removed — compose through
+  `IntentsModule` (a `ZfaModule`) or construct `ShareIntentService` with the
+  ports you want.
+- `SharedMedia(...)` / `SharedAttachment(...)` are now
+  `SharedMedia.fromTrusted(...)` / `SharedAttachment.fromTrusted(...)`.
+- `SharedMedia.fromJson` / `SharedAttachment.fromJson` return a `Result`
+  instead of throwing.
+- `get_it` and `json_annotation` are dropped from the package and the example.
+
+See the README's "Migrating to v8" section. Everything below is additive.
 
 - **Typed v8 port**: `IntentsPort` / `ZuraffaIntentsPlatform` take a trailing
   `ZfaContext` and answer `Future<Result<T, AppFailure>>` (or a cancellation-

@@ -17,9 +17,6 @@ abstract final class IntentsFailureCodes {
 
   /// The platform channel could not be established.
   static const String channelError = 'intents.channel_error';
-
-  /// A boot-time share was read again after it was already handled.
-  static const String duplicateDelivery = 'intents.duplicate_delivery';
 }
 
 /// Builds the typed failures of the intents seam.
@@ -60,14 +57,6 @@ abstract final class IntentsFailure {
       message: message,
     );
   }
-
-  /// A duplicate delivery of an already-handled boot-time share.
-  static AppFailure duplicateDelivery() {
-    return AppFailure.conflict(
-      code: IntentsFailureCodes.duplicateDelivery,
-      message: 'The initial share was already delivered and handled.',
-    );
-  }
 }
 
 /// The typed platform-facing contract of the intents seam.
@@ -84,7 +73,8 @@ abstract interface class IntentsPort {
   /// Reads the boot-time initial share exactly once per delivery.
   ///
   /// Repeat reads return the same media until [resetInitialSharedMedia];
-  /// a read after the reset is the duplicate-delivery failure.
+  /// a read after the reset answers `null` — the duplicate is suppressed,
+  /// never handed to the app again.
   Future<Result<SharedMedia?, AppFailure>> getInitialSharedMedia(
     ZfaContext context,
   );
