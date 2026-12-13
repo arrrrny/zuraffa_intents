@@ -81,7 +81,7 @@ SharedMedia decodeSharedMedia(
 }) {
   final appleLike = isAppleLikeUriPath ?? defaultIsAppleLikeUriPath;
   final map = message as Map<dynamic, dynamic>;
-  return SharedMedia(
+  return SharedMedia.fromTrusted(
     attachments: (map['attachments'] as List<Object?>?)
         ?.map((e) => _decodeAttachment(e!, appleLike))
         .toList(),
@@ -100,7 +100,7 @@ SharedMedia decodeSharedMedia(
 SharedAttachment _decodeAttachment(Object message, bool Function() appleLike) {
   final map = message as Map<Object?, Object?>;
   final path = map['path']! as String;
-  return SharedAttachment(
+  return SharedAttachment.fromTrusted(
     path: appleLike() ? Uri.decodeFull(path) : path,
     type: SharedAttachmentType.values[map['type']! as int],
   );

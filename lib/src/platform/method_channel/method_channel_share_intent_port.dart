@@ -79,7 +79,7 @@ class MethodChannelShareIntentPort implements ShareIntentPort {
     // The spec-001 argument mapping into the wire carrier — the pigeon
     // native handlers cast argument 0, so the single-element entity
     // envelope is mandatory.
-    final media = SharedMedia(
+    final media = SharedMedia.fromTrusted(
       conversationIdentifier: conversationIdentifier,
       speakableGroupName: conversationName,
       serviceName: serviceName,

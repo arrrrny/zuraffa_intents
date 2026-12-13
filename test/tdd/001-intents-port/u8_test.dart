@@ -24,7 +24,7 @@ void main() {
         final port = subject.subject_u8();
 
         // Pre-subscription emission: a later subscriber must NOT see it.
-        port.emit(SharedMedia(content: 'before'));
+        port.emit(SharedMedia.fromTrusted(content: 'before'));
 
         final first = <SharedMedia>[];
         final second = <SharedMedia>[];
@@ -32,7 +32,7 @@ void main() {
         final sub1 = port.sharedMediaStream.listen(first.add);
         final sub2 = port.sharedMediaStream.listen(second.add);
 
-        port.emit(SharedMedia(content: 'live-1'));
+        port.emit(SharedMedia.fromTrusted(content: 'live-1'));
         await Future<void>.delayed(Duration.zero);
         await Future<void>.delayed(Duration.zero);
 
@@ -50,7 +50,7 @@ void main() {
         // A subscriber attaching now gets no replay of 'before' or 'live-1',
         // only post-subscription emissions.
         final sub3 = port.sharedMediaStream.listen(late_.add);
-        port.emit(SharedMedia(content: 'live-2'));
+        port.emit(SharedMedia.fromTrusted(content: 'live-2'));
         await Future<void>.delayed(Duration.zero);
         await Future<void>.delayed(Duration.zero);
 

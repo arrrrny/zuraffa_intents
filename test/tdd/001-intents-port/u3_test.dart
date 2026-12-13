@@ -32,7 +32,7 @@ void main() {
       expect(original.path, '/tmp/clip.mp4');
       expect(original.type, SharedAttachmentType.video);
 
-      final back = SharedAttachment.fromJson(original.toJson());
+      final back = SharedAttachment.fromJson(original.toJson()).getOrThrow();
       expect(back.path, original.path);
       expect(back.type, original.type);
       expect(back, original);

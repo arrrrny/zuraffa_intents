@@ -13,9 +13,10 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
 import 'package:zuraffa_intents/tdd/001-intents-port/u9_subject.dart'
     as subject;
+import 'package:zuraffa_core/runtime.dart';
+import 'package:zuraffa_intents/testing.dart';
 import 'package:zuraffa_intents/zuraffa_intents.dart';
 
 void main() {
@@ -27,7 +28,7 @@ void main() {
         final port = service.port as InMemoryShareIntentAdapter;
 
         // Delegation: the initial-media lifecycle through the facade.
-        port.storeInitial(SharedMedia(content: 'boot'));
+        port.storeInitial(SharedMedia.fromTrusted(content: 'boot'));
         final initial = await service.getInitialSharedMedia();
         expect(initial!.content, 'boot');
         await service.resetInitialSharedMedia();
@@ -62,18 +63,18 @@ void main() {
           throwsA(same(boom)),
         );
 
-        // The composition root registers a lazy singleton.
-        final getIt = GetIt.asNewInstance();
-        registerShareIntentDependencies(getIt);
-        final resolved1 = getIt<ShareIntentService>();
-        final resolved2 = getIt<ShareIntentService>();
+        // The v8 module composes one port and one use-case set.
+        final module = IntentsModule(port: MockIntentsPort());
+        expect((await module.start(ZfaContext.root())).isOk, isTrue);
+        final resolved1 = module.useCases!;
+        final resolved2 = module.useCases!;
         expect(
           identical(resolved1, resolved2),
           isTrue,
           reason: 'repeated resolution yields the identical instance',
         );
-        expect(identical(resolved1.port, getIt<ShareIntentPort>()), isTrue);
-        getIt.reset();
+        expect(identical(resolved1.port, module.port), isTrue);
+        await module.stop();
       },
     );
   });

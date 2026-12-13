@@ -1,199 +1,304 @@
 // dart format width=80
-// ignore_for_file: UNNECESSARY_CAST
-// ignore_for_file: type=lint
-
 part of 'shared_attachment.dart';
 
-// **************************************************************************
-// ZorphyGenerator
-// **************************************************************************
-
-@JsonSerializable(explicitToJson: true, checked: true)
-class SharedAttachment {
-  SharedAttachment({
-    required String this.path,
-    required SharedAttachmentType this.type,
-  });
-
-  factory SharedAttachment.fromJson(Map<String, dynamic> json) =>
-      _$SharedAttachmentFromJson(json);
+// ignore_for_file: UNNECESSARY_CAST
+// ignore_for_file: type=lint
+final class SharedAttachment
+    implements ZorphyValueBase, ZorphyBoundedWireEncodable {
+  const SharedAttachment.fromTrusted({required this.path, required this.type});
 
   final String path;
 
   final SharedAttachmentType type;
 
-  SharedAttachment copyWith({String? path, SharedAttachmentType? type}) {
-    return SharedAttachment(path: path ?? this.path, type: type ?? this.type);
-  }
+  static const SharedAttachmentLenses lenses = SharedAttachmentLenses();
 
-  /// Returns a copy of this entity with [field] set to [value].
-  ///
-  /// Delegates to [copyWith]: the receiver is never mutated and a
-  /// null [value] keeps the current field value.
-  SharedAttachment copyWithField<T>(Field<SharedAttachment, T> field, T value) {
-    switch (field.name) {
-      case 'path':
-        return copyWith(path: value as String);
-      case 'type':
-        return copyWith(type: value as SharedAttachmentType);
-      default:
-        throw ArgumentError.value(
-          field.name,
-          'field',
-          'SharedAttachment has no settable field with this name',
-        );
-    }
-  }
+  static const String pathPointer = '/path';
 
-  SharedAttachment copyWithSharedAttachment({
-    String? path,
-    SharedAttachmentType? type,
-  }) {
-    return copyWith(path: path, type: type);
-  }
+  static const String typePointer = '/type';
 
-  SharedAttachment patchWithSharedAttachment([
-    SharedAttachmentPatch? patchInput,
-  ]) {
-    final _patcher = patchInput ?? SharedAttachmentPatch();
-    final _patchMap = _patcher.patchMap;
-    return SharedAttachment(
-      path: _patchMap.containsKey(SharedAttachment$.path)
-          ? ((_patchMap[SharedAttachment$.path] is Function)
-                    ? _patchMap[SharedAttachment$.path](this.path)
-                    : (_patchMap[SharedAttachment$.path] is Patch)
-                    ? _patchMap[SharedAttachment$.path].applyTo(this.path)
-                    : _patchMap[SharedAttachment$.path])
-                as String
-          : this.path,
-      type: _patchMap.containsKey(SharedAttachment$.type)
-          ? ((_patchMap[SharedAttachment$.type] is Function)
-                    ? _patchMap[SharedAttachment$.type](this.type)
-                    : (_patchMap[SharedAttachment$.type] is Patch)
-                    ? _patchMap[SharedAttachment$.type].applyTo(this.type)
-                    : _patchMap[SharedAttachment$.type])
-                as SharedAttachmentType
-          : this.type,
-    );
-  }
+  SharedAttachmentCopyWith get copyWith => _SharedAttachmentCopyWith(this);
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     return other is SharedAttachment &&
-        path == other.path &&
-        type == other.type;
+        this.path == other.path &&
+        this.type == other.type;
   }
 
   @override
-  int get hashCode {
-    return Object.hash(this.path, this.type);
-  }
+  int get hashCode => Object.hashAll([path, type]);
 
   @override
-  String toString() {
-    return 'SharedAttachment(' + 'path: ${path}' + ', ' + 'type: ${type})';
-  }
+  String toString() => 'SharedAttachment(path: ${path}, type: ${type})';
 
-  Map<String, dynamic> toJsonLean() {
-    final Map<String, dynamic> data = _$SharedAttachmentToJson(this);
-    _sanitizeJson(data);
-    return data;
-  }
-
-  dynamic _sanitizeJson(dynamic json) {
-    if (json is Map<String, dynamic>) {
-      json.remove('__typename');
-      return json..forEach((key, value) {
-        json[key] = _sanitizeJson(value);
-      });
-    } else if (json is List) {
-      return json.map((e) => _sanitizeJson(e)).toList();
+  static ZorphyBoundaryResult<SharedAttachment> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+    int depth = 0,
+    int maxDepth = 64,
+  }) {
+    final violations = <FieldViolation>[];
+    var rawMap = raw;
+    final persistedVersion = rawMap['schemaVersion'] ?? 1;
+    if (persistedVersion is! int) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion > 1) {
+      violations.add(
+        FieldViolation(
+          path: '/schemaVersion',
+          expected: 'int <= 1',
+          actual: _boundaryDescribe(persistedVersion),
+        ),
+      );
+    } else if (persistedVersion < 1) {
+      rawMap = rawMap;
     }
-    return json;
+    if (rawMap.containsKey('schemaVersion')) {
+      rawMap = Map<String, Object?>.of(rawMap)..remove('schemaVersion');
+    }
+    if (depth > maxDepth) {
+      return BoundaryErr<SharedAttachment>(
+        targetType: 'SharedAttachment',
+        violations: <FieldViolation>[
+          FieldViolation(
+            path: '',
+            expected: 'depth <= $maxDepth',
+            actual: 'depth $depth',
+            code: 'max_depth_exceeded',
+          ),
+        ],
+      );
+    }
+    if (mode == ZorphyWireMode.strict) {
+      for (final key in rawMap.keys) {
+        if (!<String>{'path', 'type'}.contains(key)) {
+          violations.add(
+            FieldViolation(
+              path: '/${ZorphyPatchWire.pointerToken(key)}',
+              expected: 'a declared field',
+              actual: 'unknown key',
+              code: 'unknown_field',
+            ),
+          );
+        }
+      }
+    }
+    final Object? raw_path = rawMap['path'];
+    final String? _path = _boundaryAs<String>(
+      raw_path,
+      pathPointer,
+      violations,
+    );
+    final Object? raw_type = rawMap['type'];
+    final SharedAttachmentType? _type =
+        ZorphyPatchWire.enumByName<SharedAttachmentType>(
+          SharedAttachmentType.values,
+          raw_type,
+          typePointer,
+          violations,
+        );
+    if (violations.isNotEmpty) {
+      return BoundaryErr<SharedAttachment>(
+        targetType: 'SharedAttachment',
+        violations: violations,
+      );
+    }
+    return BoundaryOk<SharedAttachment>(
+      SharedAttachment.fromTrusted(path: _path!, type: _type!),
+    );
   }
-}
 
-extension SharedAttachmentPropertyHelpers on SharedAttachment {
-  bool get hasPath {
-    return this.path.isNotEmpty;
+  Map<String, Object?> toWire({int depth = 0, int maxDepth = 64}) {
+    if (depth > maxDepth) {
+      throw StateError(
+        'max_depth_exceeded: depth $depth > maxDepth $maxDepth while encoding SharedAttachment',
+      );
+    }
+    final map = <String, Object?>{};
+    map['path'] = this.path;
+    map['type'] = this.type.name;
+    return map;
   }
 
-  bool get noPath {
-    return this.path.isEmpty;
+  static ZorphyBoundaryResult<SharedAttachment> fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return SharedAttachment.fromWire(json);
   }
 
-  bool get isTypeImage {
-    return this.type == SharedAttachmentType.image;
-  }
-
-  bool get isTypeVideo {
-    return this.type == SharedAttachmentType.video;
-  }
-
-  bool get isTypeAudio {
-    return this.type == SharedAttachmentType.audio;
-  }
-
-  bool get isTypeFile {
-    return this.type == SharedAttachmentType.file;
-  }
-}
-
-extension SharedAttachmentSerialization on SharedAttachment {
   Map<String, dynamic> toJson() {
-    return _$SharedAttachmentToJson(this);
+    return toWire();
+  }
+
+  /// Resolves a JSON Pointer into a [ZorphyLens] over [SharedAttachment].
+  ///
+  /// One switch step per segment, so a pointer costs O(depth)
+  /// — no regex, no mirrors, no reflective lookup.
+  ///
+  /// A pointer this node does not carry answers `null`.
+  static ZorphyLens<SharedAttachment, Object?>? resolvePath(String pointer) {
+    return switch (pointer) {
+      pathPointer => ZorphyLens<SharedAttachment, Object?>(
+        path: pathPointer,
+        get: (root) => root.path,
+        set: (root, value) => root.copyWith(path: value as String),
+      ),
+      typePointer => ZorphyLens<SharedAttachment, Object?>(
+        path: typePointer,
+        get: (root) => root.type,
+        set: (root, value) =>
+            root.copyWith(type: value as SharedAttachmentType),
+      ),
+      _ => null,
+    };
   }
 }
 
-enum SharedAttachment$ { path, type }
+abstract interface class SharedAttachmentCopyWith {
+  SharedAttachment call({String? path, SharedAttachmentType? type});
+}
 
-class SharedAttachmentPatch
-    extends PatchBase<SharedAttachment, SharedAttachment$> {
-  SharedAttachment applyTo(SharedAttachment entity) {
-    return entity.patchWithSharedAttachment(this);
-  }
+final class _SharedAttachmentCopyWith implements SharedAttachmentCopyWith {
+  const _SharedAttachmentCopyWith(this._value);
 
-  SharedAttachmentPatch withPath(String? value) {
-    patchMap[SharedAttachment$.path] = value;
-    return this;
-  }
+  final SharedAttachment _value;
 
-  SharedAttachmentPatch withType(SharedAttachmentType? value) {
-    patchMap[SharedAttachment$.type] = value;
-    return this;
+  @override
+  SharedAttachment call({Object? path, Object? type}) {
+    _value;
+    return SharedAttachment.fromTrusted(
+      path: path == null ? _value.path : path as String,
+      type: type == null ? _value.type : type as SharedAttachmentType,
+    );
   }
 }
 
-/// Field descriptors for [SharedAttachment] query construction
-abstract final class SharedAttachmentFields {
-  static const path = Field<SharedAttachment, String>('path', _$path);
+class SharedAttachmentMockData {
+  SharedAttachmentMockData._();
 
-  static const type = Field<SharedAttachment, SharedAttachmentType>(
-    'type',
-    _$type,
+  static SharedAttachment single({int seed = 0, int depth = 0}) {
+    return SharedAttachment.fromTrusted(
+      path: 'path-${seed}',
+      type: SharedAttachmentType
+          .values[seed % SharedAttachmentType.values.length],
+    );
+  }
+
+  static SharedAttachment? maybeSingle({int seed = 0, int depth = 0}) {
+    try {
+      return single(seed: seed, depth: depth);
+    } on UnsupportedError {
+      return null;
+    }
+  }
+
+  static List<SharedAttachment> list({int count = 10}) {
+    return List<SharedAttachment>.generate(
+      count,
+      (index) => single(seed: index),
+    );
+  }
+}
+
+String _boundaryDescribe(Object? value) {
+  if (value == null) return 'null';
+  final text = value.toString();
+  final clipped = text.length > 60 ? '${text.substring(0, 60)}…' : text;
+  return '${value.runtimeType} ("$clipped")';
+}
+
+T? _boundaryAs<T>(Object? value, String path, List<FieldViolation> violations) {
+  if (value is T) return value;
+  violations.add(
+    FieldViolation(
+      path: path,
+      expected: '$T',
+      actual: _boundaryDescribe(value),
+    ),
   );
-
-  static String _$path(SharedAttachment e) {
-    return e.path;
-  }
-
-  static SharedAttachmentType _$type(SharedAttachment e) {
-    return e.type;
-  }
+  return null;
 }
 
-extension SharedAttachmentCompareE on SharedAttachment {
-  Map<String, dynamic> compareToSharedAttachment(SharedAttachment other) {
-    final Map<String, dynamic> diff = {};
+/// Typed lenses over [SharedAttachment] — one per writable field.
+///
+/// Compose with `then` to reach a nested value:
+/// `SharedAttachment.lenses.<field>.then(<Nested>.lenses.<leaf>)`.
+final class SharedAttachmentLenses {
+  const SharedAttachmentLenses();
 
-    if (path != other.path) {
-      diff['path'] = () => other.path;
-    }
+  ZorphyLens<SharedAttachment, String> get path =>
+      const ZorphyLens<SharedAttachment, String>(
+        path: SharedAttachment.pathPointer,
+        get: _getPath,
+        set: _setPath,
+      );
 
-    if (type != other.type) {
-      diff['type'] = () => other.type;
-    }
-    return diff;
-  }
+  static String _getPath(SharedAttachment root) => root.path;
+
+  static SharedAttachment _setPath(SharedAttachment root, String value) =>
+      root.copyWith(path: value);
+
+  ZorphyLens<SharedAttachment, SharedAttachmentType> get type =>
+      const ZorphyLens<SharedAttachment, SharedAttachmentType>(
+        path: SharedAttachment.typePointer,
+        get: _getType,
+        set: _setType,
+      );
+
+  static SharedAttachmentType _getType(SharedAttachment root) => root.type;
+
+  static SharedAttachment _setType(
+    SharedAttachment root,
+    SharedAttachmentType value,
+  ) => root.copyWith(type: value);
+}
+
+/// Typed field descriptors over [SharedAttachment] — one
+/// `ZorphyField` per payload field, inherited fields
+/// included (issue #247).
+///
+/// Query with the predicate methods, sort with `asc` /
+/// `desc`, resolve wire pointers through
+/// `SharedAttachmentFields.all`.
+abstract final class SharedAttachmentFields {
+  static const ZorphyField<SharedAttachment, String> path =
+      ZorphyField<SharedAttachment, String>(
+        name: 'path',
+        jsonKey: 'path',
+        pointer: SharedAttachment.pathPointer,
+        get: _getPath,
+        set: _setPath,
+      );
+
+  static const ZorphyField<SharedAttachment, SharedAttachmentType> type =
+      ZorphyField<SharedAttachment, SharedAttachmentType>(
+        name: 'type',
+        jsonKey: 'type',
+        pointer: SharedAttachment.typePointer,
+        get: _getType,
+        set: _setType,
+      );
+
+  static final List<ZorphyField<SharedAttachment, Object?>> all =
+      List.unmodifiable([path.asObject, type.asObject]);
+
+  static String _getPath(SharedAttachment root) => root.path;
+
+  static SharedAttachment _setPath(SharedAttachment root, String value) =>
+      root.copyWith(path: value);
+
+  static SharedAttachmentType _getType(SharedAttachment root) => root.type;
+
+  static SharedAttachment _setType(
+    SharedAttachment root,
+    SharedAttachmentType value,
+  ) => root.copyWith(type: value);
 }

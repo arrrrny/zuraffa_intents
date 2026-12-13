@@ -17,5 +17,7 @@ import 'package:zuraffa_intents/src/domain/entities/enums/shared_attachment_type
 import 'package:zuraffa_intents/src/domain/entities/shared_attachment/shared_attachment.dart';
 
 /// Subject for behavior U3.
-SharedAttachment subject_u3() =>
-    SharedAttachment(path: '/tmp/clip.mp4', type: SharedAttachmentType.video);
+SharedAttachment subject_u3() => SharedAttachment.fromTrusted(
+  path: '/tmp/clip.mp4',
+  type: SharedAttachmentType.video,
+);

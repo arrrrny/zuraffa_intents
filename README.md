@@ -43,7 +43,7 @@ dependency.
 
 ```yaml
 dependencies:
-  zuraffa_intents: ^7.3.8
+  zuraffa_intents: ^8.0.0-dev.37
 ```
 
 ```dart
@@ -124,6 +124,57 @@ does not pretend to know it. Direct construction keeps binding the pure-Dart
 `InMemoryShareSenderAdapter` — every send resolves success and lands in
 `records` (text, subject, files, MIME hints, anchor) so package and app
 tests assert in pure Dart, with no platform channel.
+
+## Migrating to v8 (8.0.0-dev.37)
+
+The v7 facade keeps working unchanged:
+
+```dart
+final intents = ShareIntentService.platform();   // still the platform wiring
+```
+
+What changed around it:
+
+- **The framework dependency is `zuraffa_core`** (8.0.0-dev.37) and
+  `get_it` is gone. `registerShareIntentDependencies` was removed; compose
+  the seam through `IntentsModule` (a `ZfaModule`) or construct
+  `ShareIntentService` with the ports you want.
+- **A typed port** (`IntentsPort` / `ZuraffaIntentsPlatform`) takes a
+  trailing `ZfaContext` and answers `Result<T, AppFailure>` instead of
+  throwing:
+
+```dart
+final module = IntentsModule();
+final started = await module.start(ZfaContext.root());
+if (started.isOk) {
+  final useCases = module.useCases!;
+  final boot = await useCases.readInitialShare(context);
+  boot.fold((media) => handle(media), (failure) => show(failure));
+  useCases.watchShares(context).listen(handle);
+  await useCases.sendText(
+    text: 'go.zuzu.dev/scan/abc',
+    subject: 'Scan result',
+    context: context,
+  );
+}
+await module.stop();
+```
+
+- **Cancellation is cooperative**: cancel `context.cancellation` and every
+  in-flight call and the live share stream end with the kernel's typed
+  cancellation failure.
+- **Unsupported platforms are typed**, not a raw `MissingPluginException`:
+  the failure carries `IntentsFailureCodes.unsupportedPlatform`.
+- **Mock-first tests** import `package:zuraffa_intents/testing.dart`:
+  deterministic `ShareFixtures` plus `MockIntentsPort` driven by
+  `MockScenarioPolicy` (`happyPath`, `empty`, `failure`, `timeout`,
+  `cancelled`).
+- **Render `ShareUiProjection`, not `SharedMedia`**: the projection is the
+  serialized, display-safe shape (counts, kinds, presence flags) and drops
+  private payload content, paths and identifiers.
+- `SharedMedia` / `SharedAttachment` are zorphy v3 archetypes
+  (`@ZorphyValue`) and `SharedMedia.fromTrusted(...)` is the constructor;
+  generated `.zorphy.dart` output is never edited by hand.
 
 ## Migrating from zikzak_share_handler
 

@@ -2,9 +2,10 @@ import 'dart:ui' show Rect;
 
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get_it/get_it.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
+import 'package:zuraffa_core/runtime.dart';
+import 'package:zuraffa_intents/testing.dart';
 import 'package:zuraffa_intents/zuraffa_intents.dart';
 
 /// Spec `1205-zuraffa-outbound-share-fleet-hardening` (arrrrny/zik_zak,
@@ -242,18 +243,18 @@ void main() {
       expect(service.senderPort, isA<SharePlusShareSenderPort>());
     });
 
-    test('S10: the composition root registers the send driver as a lazy '
-        'singleton and binds the service to both ports', () {
-      final getIt = GetIt.instance..reset();
-      registerShareIntentDependencies(getIt);
+    test('S10: the module exposes the outbound use case over the same '
+        'platform port, and its lifecycle is idempotent', () async {
+      final module = IntentsModule(port: MockIntentsPort());
+      expect((await module.start(ZfaContext.root())).isOk, isTrue);
 
-      final sender = getIt<ShareSenderPort>();
-      expect(sender, isA<SharePlusShareSenderPort>());
-      expect(identical(sender, getIt<ShareSenderPort>()), isTrue);
+      final useCases = module.useCases!;
+      expect(identical(useCases.sendText, useCases.sendText), isTrue);
+      expect(identical(useCases.port, module.port), isTrue);
 
-      final service = getIt<ShareIntentService>();
-      expect(identical(service.senderPort, sender), isTrue);
-      expect(service.port, isA<MethodChannelShareIntentPort>());
+      await module.stop();
+      await module.stop();
+      expect(module.isStarted, isFalse);
     });
   });
 

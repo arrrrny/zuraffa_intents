@@ -39,7 +39,7 @@ void main() {
 
       final withAttachments = base.copyWith(
         attachments: [
-          SharedAttachment(
+          SharedAttachment.fromTrusted(
             path: '/tmp/other.png',
             type: subject.attachmentType(),
           ),
@@ -71,8 +71,11 @@ void main() {
       expect(withContent.speakableGroupName, base.speakableGroupName);
 
       final twin = SharedMedia.fromJson(
-        SharedMedia(content: 'original', speakableGroupName: 'Mom').toJson(),
-      );
+        SharedMedia.fromTrusted(
+          content: 'original',
+          speakableGroupName: 'Mom',
+        ).toJson(),
+      ).getOrThrow();
       expect(
         base.copyWith(),
         base,

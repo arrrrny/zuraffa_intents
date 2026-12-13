@@ -10,17 +10,22 @@ import 'package:zuraffa_intents/src/domain/entities/shared_attachment/shared_att
 import 'package:zuraffa_intents/src/domain/entities/shared_media/shared_media.dart';
 
 /// Subject for behavior U2: the attachment wire-map fixture.
-SharedAttachment attachment_u2() =>
-    SharedAttachment(path: '/tmp/a.png', type: SharedAttachmentType.image);
+SharedAttachment attachment_u2() => SharedAttachment.fromTrusted(
+  path: '/tmp/a.png',
+  type: SharedAttachmentType.image,
+);
 
 /// Subject for behavior U2: the media wire-map fixture.
-SharedMedia media_u2() => SharedMedia(
+SharedMedia media_u2() => SharedMedia.fromTrusted(
   attachments: [
-    SharedAttachment(path: '/tmp/a.png', type: SharedAttachmentType.image),
+    SharedAttachment.fromTrusted(
+      path: '/tmp/a.png',
+      type: SharedAttachmentType.image,
+    ),
   ],
   recipientIdentifiers: const ['user-1', null],
   content: 'hello',
 );
 
 /// Subject for behavior U2: the minimal media fixture.
-SharedMedia minimal_u2() => SharedMedia();
+SharedMedia minimal_u2() => SharedMedia.fromTrusted();
