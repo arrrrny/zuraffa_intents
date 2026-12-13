@@ -56,7 +56,10 @@ List<Object?>? _boundaryList(
 }
 
 sealed class ShareCommand
-    implements ZorphyIntentBase, ZorphyBoundedWireEncodable {
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible {
   ShareCommand({required this.commandId});
 
   final String commandId;
@@ -186,7 +189,11 @@ sealed class ShareCommand
 }
 
 class ReceiveInitialShareCommand
-    implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ShareCommand {
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible,
+        ShareCommand {
   ReceiveInitialShareCommand({required this.commandId});
 
   final String commandId;
@@ -290,7 +297,11 @@ class ReceiveInitialShareCommand
 }
 
 class ResetInitialShareCommand
-    implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ShareCommand {
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible,
+        ShareCommand {
   ResetInitialShareCommand({required this.commandId});
 
   final String commandId;
@@ -394,7 +405,11 @@ class ResetInitialShareCommand
 }
 
 class WatchSharesCommand
-    implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ShareCommand {
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible,
+        ShareCommand {
   WatchSharesCommand({required this.commandId});
 
   final String commandId;
@@ -498,7 +513,11 @@ class WatchSharesCommand
 }
 
 class RecordSentMessageCommand
-    implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ShareCommand {
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible,
+        ShareCommand {
   RecordSentMessageCommand({
     required this.conversationIdentifier,
     required this.conversationName,
@@ -685,7 +704,11 @@ class RecordSentMessageCommand
 }
 
 class ShareTextCommand
-    implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ShareCommand {
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible,
+        ShareCommand {
   ShareTextCommand({required this.text, this.subject, required this.commandId});
 
   final String text;
@@ -811,7 +834,11 @@ class ShareTextCommand
 }
 
 class ShareFilesCommand
-    implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ShareCommand {
+    implements
+        ZorphyIntentBase,
+        ZorphyBoundedWireEncodable,
+        ZorphyIntentDigestible,
+        ShareCommand {
   ShareFilesCommand({
     required this.files,
     required this.mimeHints,

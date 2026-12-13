@@ -36,6 +36,9 @@ See the README's "Migrating to v8" section. Everything below is additive.
 - **zorphy 3.8.1**: entities migrated to the v3 archetypes
   (`@ZorphyValue`) and regenerated; `zuraffa_core 8.0.0-dev.37` replaces
   `zuraffa`; `get_it` is removed from the package and the example.
+- **zorphy 3.8.2 floor** (#35): `zorphy` / `zorphy_annotation` raised to
+  `^3.8.2`, the v8 release baseline, so no zorphy 2.x constraint remains in
+  the published graph.
 
 ## 7.6.1 - 2026-11-20
 
