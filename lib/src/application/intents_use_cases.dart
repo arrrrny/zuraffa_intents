@@ -82,9 +82,8 @@ final class ShareCommandGateway {
           subject: subject,
           context: context,
         );
-        return sent.map<ShareCommandOutcome>(
-          (_) => const ShareCommandAcknowledged(),
-        );
+        return requireSharePresented(sent)
+            .map<ShareCommandOutcome>((_) => const ShareCommandAcknowledged());
       case ShareFilesCommand(:final files, :final mimeHints, :final subject):
         final sent = await _port.shareFiles(
           files: files,
@@ -92,9 +91,8 @@ final class ShareCommandGateway {
           subject: subject,
           context: context,
         );
-        return sent.map<ShareCommandOutcome>(
-          (_) => const ShareCommandAcknowledged(),
-        );
+        return requireSharePresented(sent)
+            .map<ShareCommandOutcome>((_) => const ShareCommandAcknowledged());
     }
   }
 }

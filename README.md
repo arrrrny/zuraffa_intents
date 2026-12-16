@@ -194,7 +194,7 @@ await module.stop();
 | `ShareHandler.instance.resetInitialSharedMedia()` | `ShareIntentService.platform().resetInitialSharedMedia(context)` |
 | `SharedMedia` / `SharedAttachment` / `SharedAttachmentType` | same names, same nine-field shape — now immutable zorphy entities with JSON round-trips |
 | federated packages (`…_android`, `…_ios`, …) | not needed — one package, six platforms |
-| `platform_interface` instance swap | `ShareIntentPort` binding in the GetIt composition root (or inject a port) |
+| `platform_interface` instance swap | `ShareIntentPort` binding in the v8 `IntentsModule` / `ZuraffaIntentsPlatform` registry (or inject a port) |
 
 The wire contract (pigeon `ZuraffaIntentsApi` channels, type-tagged codec,
 `…/sharedMediaStream` event channel) is rebranded but shape-identical to the

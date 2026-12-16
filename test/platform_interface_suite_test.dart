@@ -712,6 +712,40 @@ void main() {
         throwsA(isA<AssertionError>()),
       );
     });
+
+    test('U46: a missing plugin and a malformed wire reply keep the typed '
+        'taxonomy', () async {
+      final binding = TestDefaultBinaryMessengerBinding.instance;
+      final port = MethodChannelShareIntentPort();
+      const channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.ZuraffaIntentsApi.getInitialSharedMedia',
+        ShareIntentsApiCodec(),
+      );
+
+      binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+        channel,
+        (message) async => throw MissingPluginException('no implementation'),
+      );
+      final missing = await port.getInitialSharedMedia(ZfaContext.root());
+      expect(missing.isErr, isTrue);
+      expect(
+        missing.errorOrNull!.code,
+        IntentsFailureCodes.unsupportedPlatform,
+      );
+
+      binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+        channel,
+        (message) async => throw const FormatException('bad wire'),
+      );
+      final malformed = await port.getInitialSharedMedia(ZfaContext.root());
+      expect(malformed.isErr, isTrue);
+      expect(malformed.errorOrNull!.code, IntentsFailureCodes.malformedPayload);
+
+      binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+        channel,
+        null,
+      );
+    });
   });
 
   group('Publish-ready packaging (FR-001)', () {

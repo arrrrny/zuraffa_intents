@@ -107,17 +107,25 @@ class ShareIntentService {
   /// Presents the native share surface for [text] — the outbound seam
   /// over the registered [ShareSenderPort]. The port's outcome is the
   /// value (`ShareSendResult.success` says the surface was presented);
-  /// a thrown channel error is the [Err] path.
+  /// a thrown channel error and a resolved
+  /// [ShareSendResult.failure] are both the [Err] path
+  /// ([requireSharePresented]).
   Future<Result<ShareSendResult, AppFailure>> shareText({
     required String text,
     String? subject,
     Rect? anchor,
     required ZfaContext context,
   }) {
-    return _guard.run(
-      () => senderPort.shareText(text: text, subject: subject, anchor: anchor),
-      context: context,
-    );
+    return _guard
+        .run(
+          () => senderPort.shareText(
+            text: text,
+            subject: subject,
+            anchor: anchor,
+          ),
+          context: context,
+        )
+        .then(requireSharePresented);
   }
 
   /// Presents the native share surface for [files] — the outbound seam
@@ -130,14 +138,16 @@ class ShareIntentService {
     Rect? anchor,
     required ZfaContext context,
   }) {
-    return _guard.run(
-      () => senderPort.shareFiles(
-        files: files,
-        subject: subject,
-        mimeHints: mimeHints,
-        anchor: anchor,
-      ),
-      context: context,
-    );
+    return _guard
+        .run(
+          () => senderPort.shareFiles(
+            files: files,
+            subject: subject,
+            mimeHints: mimeHints,
+            anchor: anchor,
+          ),
+          context: context,
+        )
+        .then(requireSharePresented);
   }
 }

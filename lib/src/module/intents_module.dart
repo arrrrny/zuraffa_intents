@@ -75,10 +75,10 @@ final class IntentsModule extends ZfaModule {
     if (!_started) return;
     _started = false;
     _useCases = null;
-    final port = _port;
-    if (port is ZuraffaIntentsPlatform &&
-        identical(ZuraffaIntentsPlatform.instance, port)) {
-      await ZuraffaIntentsPlatform.reset();
-    }
+    // The port is kept alive, never released through the registry: [start]
+    // re-registers this same object after a [stop], and
+    // `ZuraffaIntentsPlatform.reset()` disposes the registered port, so a
+    // restart would reuse a disposed one. The module does not own the
+    // port's lifetime (it was injected, or minted once and kept).
   }
 }

@@ -1,5 +1,9 @@
 import 'dart:ui' show Rect;
 
+import 'package:zuraffa_core/runtime.dart';
+
+import '../intents/intents_port.dart';
+
 /// The outcome of one outbound send: the native share surface was
 /// presented (success), or the send could not present it (failure).
 ///
@@ -9,6 +13,30 @@ import 'dart:ui' show Rect;
 /// pretend to know it (spec 1205 FR-1: "share surface presented", not a
 /// delivery receipt).
 enum ShareSendResult { success, failure }
+
+/// The typed reading of a send answer: a resolved
+/// [ShareSendResult.failure] is the error path, never a value.
+///
+/// The port resolves the failure instead of throwing (the enum's own
+/// contract), and this is the one place every consumer of the seam turns
+/// that resolved value into the kernel [Err] vocabulary: the platform
+/// driver, the `ShareIntentService` facade and the `ShareCommandGateway`
+/// all answer the same failure for "the share surface was not presented".
+Result<ShareSendResult, AppFailure> requireSharePresented(
+  Result<ShareSendResult, AppFailure> result,
+) {
+  return switch (result) {
+    Ok<ShareSendResult, AppFailure>(:final value) =>
+      value == ShareSendResult.success
+          ? result
+          : Err<ShareSendResult, AppFailure>(
+              IntentsFailure.channelError(
+                'The native share surface could not be presented.',
+              ),
+            ),
+    Err<ShareSendResult, AppFailure>() => result,
+  };
+}
 
 /// The outbound-share seam: one interface between the app and whatever
 /// presents the native share surface (the share_plus-wrapping

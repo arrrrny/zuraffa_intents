@@ -9,10 +9,13 @@ import 'package:zuraffa_intents/zuraffa_intents.dart';
 /// A scripted legacy inbound port: the platform side of the seam without a
 /// channel, so the v8 boundary policy can be exercised in pure Dart.
 final class _ScriptedInbound implements ShareIntentPort {
-  _ScriptedInbound({this.failure, SharedMedia? initial})
+  _ScriptedInbound({this.failure, this.thrown, SharedMedia? initial})
     : _initial = initial ?? ShareFixtures.incomingText();
 
   final AppFailure? failure;
+
+  /// When non-null, the read throws it instead of answering.
+  final Object? thrown;
   SharedMedia? _initial;
   final StreamController<SharedMedia> controller =
       StreamController<SharedMedia>.broadcast();
@@ -25,6 +28,8 @@ final class _ScriptedInbound implements ShareIntentPort {
     ZfaContext context,
   ) async {
     reads++;
+    final scriptedThrow = thrown;
+    if (scriptedThrow != null) throw scriptedThrow;
     final scripted = failure;
     if (scripted != null) return Err<SharedMedia?, AppFailure>(scripted);
     return Ok<SharedMedia?, AppFailure>(_initial);
@@ -79,6 +84,50 @@ final class _RecordingOutbound implements ShareSenderPort {
   }) async {
     return ShareSendResult.success;
   }
+}
+
+/// An intents port whose send answers a scripted [ShareSendResult] as a
+/// resolved value (the port contract), leaving every other member unused.
+final class _ScriptedSendPort implements IntentsPort {
+  _ScriptedSendPort(this.sendResult);
+
+  final ShareSendResult sendResult;
+
+  @override
+  Future<Result<ShareSendResult, AppFailure>> shareText({
+    required String text,
+    String? subject,
+    Rect? anchor,
+    required ZfaContext context,
+  }) async => Ok<ShareSendResult, AppFailure>(sendResult);
+
+  @override
+  Future<Result<ShareSendResult, AppFailure>> shareFiles({
+    required List<String> files,
+    String? subject,
+    Map<String, String>? mimeHints,
+    Rect? anchor,
+    required ZfaContext context,
+  }) async => Ok<ShareSendResult, AppFailure>(sendResult);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} is not scripted');
+}
+
+/// A platform whose [dispose] is observable, to pin that the module never
+/// disposes a port it re-registers on restart.
+final class _DisposablePlatform extends ZuraffaIntentsPlatform {
+  bool disposed = false;
+
+  @override
+  Future<void> dispose() async {
+    disposed = true;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} is not scripted');
 }
 
 void main() {
@@ -195,6 +244,35 @@ void main() {
 
       expect(result.isErr, isTrue);
       expect(result.errorOrNull?.code, IntentsFailureCodes.channelError);
+    });
+
+    test('a throwing inbound port is normalized at the platform boundary, '
+        'never escaping as a raw exception', () async {
+      final platform = MethodChannelZuraffaIntentsPlatform(
+        inbound: _ScriptedInbound(thrown: StateError('driver blew up')),
+        outbound: _RecordingOutbound(),
+      );
+      final result = await platform.getInitialSharedMedia(ZfaContext.root());
+
+      expect(result.isErr, isTrue);
+      expect(result.errorOrNull, isA<AppFailure>());
+    });
+  });
+
+  group('outbound not-presented contract', () {
+    test('a resolved send failure is the Err path of the command '
+        'gateway, and a presented send stays an acknowledged Ok', () async {
+      final failure = await ShareCommandGateway(
+        _ScriptedSendPort(ShareSendResult.failure),
+      ).submit(ShareFixtures.outgoingText(), ZfaContext.root());
+      expect(failure.isErr, isTrue);
+      expect(failure.errorOrNull?.code, IntentsFailureCodes.channelError);
+
+      final success = await ShareCommandGateway(
+        _ScriptedSendPort(ShareSendResult.success),
+      ).submit(ShareFixtures.outgoingText(), ZfaContext.root());
+      expect(success.isOk, isTrue);
+      expect(success.valueOrNull, isA<ShareCommandAcknowledged>());
     });
   });
 
@@ -391,6 +469,29 @@ void main() {
 
       expect(started.isErr, isTrue);
       expect(module.isStarted, isFalse);
+    });
+
+    test('a stopped module never disposes the port it re-registers on '
+        'restart', () async {
+      final port = _DisposablePlatform();
+      final module = IntentsModule(port: port);
+      await module.start(ZfaContext.root());
+      expect(identical(ZuraffaIntentsPlatform.instance, port), isTrue);
+
+      await module.stop();
+      expect(
+        port.disposed,
+        isFalse,
+        reason: 'stop keeps the port start() will register again',
+      );
+
+      final restarted = await module.start(ZfaContext.root());
+      expect(restarted.isOk, isTrue);
+      expect(identical(module.useCases!.port, port), isTrue);
+
+      await module.stop();
+      await ZuraffaIntentsPlatform.reset();
+      expect(port.disposed, isTrue);
     });
   });
 }

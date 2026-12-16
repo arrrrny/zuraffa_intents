@@ -149,10 +149,14 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
   Future<Result<T, AppFailure>> _inboundCall<T>(
     ZfaContext context,
     Future<Result<T, AppFailure>> Function() call,
-  ) {
+  ) async {
     final abort = context.abortFailure;
-    if (abort != null) return Future<Result<T, AppFailure>>.value(Err(abort));
-    return call();
+    if (abort != null) return Err<T, AppFailure>(abort);
+    try {
+      return await call();
+    } catch (error, stackTrace) {
+      return Err<T, AppFailure>(_normalize(error, stackTrace));
+    }
   }
 
   @override
@@ -206,7 +210,7 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
     return _guard<ShareSendResult>(
       context,
       () => _outbound.shareText(text: text, subject: subject, anchor: anchor),
-    ).then(_requirePresented);
+    ).then(requireSharePresented);
   }
 
   @override
@@ -225,25 +229,7 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
         mimeHints: mimeHints,
         anchor: anchor,
       ),
-    ).then(_requirePresented);
-  }
-
-  /// The port's [ShareSendResult.failure] is an error in the [Result]
-  /// vocabulary: the share surface was not presented.
-  static Result<ShareSendResult, AppFailure> _requirePresented(
-    Result<ShareSendResult, AppFailure> result,
-  ) {
-    return switch (result) {
-      Ok<ShareSendResult, AppFailure>(:final value) =>
-        value == ShareSendResult.success
-            ? result
-            : Err<ShareSendResult, AppFailure>(
-                IntentsFailure.channelError(
-                  'The native share surface could not be presented.',
-                ),
-              ),
-      Err<ShareSendResult, AppFailure>() => result,
-    };
+    ).then(requireSharePresented);
   }
 
   /// Wraps [source] so a cancelled [context] ends the stream with the typed

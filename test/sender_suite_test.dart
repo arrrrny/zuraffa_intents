@@ -220,8 +220,8 @@ void main() {
       expect(records.last.files, ['/tmp/a.png']);
     });
 
-    test('S8: an injected sender port receives the send verbatim and its '
-        'result is returned unchanged', () async {
+    test('S8: an injected sender port receives the send verbatim and a '
+        'resolved failure is the Err path', () async {
       final port = ScriptedShareSenderPort();
       final service = ShareIntentService(senderPort: port);
 
@@ -239,8 +239,10 @@ void main() {
         context: context,
       );
 
-      expect(failure.valueOrNull, ShareSendResult.failure);
-      expect(filesFailure.valueOrNull, ShareSendResult.failure);
+      expect(failure.isErr, isTrue);
+      expect(failure.errorOrNull?.code, IntentsFailureCodes.channelError);
+      expect(filesFailure.isErr, isTrue);
+      expect(filesFailure.errorOrNull?.code, IntentsFailureCodes.channelError);
       expect(port.recordedTextArgs.single['text'], 'link');
       expect(port.recordedTextArgs.single['subject'], 'subject');
       expect(port.recordedTextArgs.single['anchor'], _anchor);

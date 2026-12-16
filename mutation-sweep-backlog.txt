@@ -13,6 +13,7 @@
 # The counts are a snapshot, not a contract: the census moves with the code.
 
 lib/src/application/intents_use_cases.dart 5
+lib/src/application/share_deep_link_ingress.dart 21
 lib/src/data/intents/in_memory_share_intent_adapter.dart 5
 lib/src/data/outbound/in_memory_share_sender_adapter.dart 3
 lib/src/domain/intents/intents_port.dart 4
