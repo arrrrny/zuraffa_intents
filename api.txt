@@ -12,6 +12,7 @@ package:zuraffa_intents/zuraffa_intents.dart:
   decodeSharedMedia (function: SharedMedia Function(Object?, {bool Function()? isAppleLikeUriPath}))
   defaultIsAppleLikeUriPath (function: bool Function())
   defaultShareDeepLinkResolver (function: Uri? Function(SharedMedia))
+  requireSharePresented (function: Result<ShareSendResult, AppFailure> Function(Result<ShareSendResult, AppFailure>))
   sharedAttachmentWireMap (function: Map<Object?, Object?> Function(SharedAttachment))
   sharedMediaWireMap (function: Map<Object?, Object?> Function(SharedMedia))
   $ReceiveInitialShareCommand (class extends Object implements $ShareCommand, abstract):
