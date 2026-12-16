@@ -11,6 +11,7 @@ package:zuraffa_intents/zuraffa_intents.dart:
   kSharedMediaTag (static const getter: int = 129)
   decodeSharedMedia (function: SharedMedia Function(Object?, {bool Function()? isAppleLikeUriPath}))
   defaultIsAppleLikeUriPath (function: bool Function())
+  defaultShareDeepLinkResolver (function: Uri? Function(SharedMedia))
   sharedAttachmentWireMap (function: Map<Object?, Object?> Function(SharedAttachment))
   sharedMediaWireMap (function: Map<Object?, Object?> Function(SharedMedia))
   $ReceiveInitialShareCommand (class extends Object implements $ShareCommand, abstract):
@@ -57,9 +58,9 @@ package:zuraffa_intents/zuraffa_intents.dart:
     sentMessageRecords (getter: List<SharedMedia>)
     sharedMediaStream (getter: Stream<SharedMedia>)
     emit (method: void Function(SharedMedia))
-    getInitialSharedMedia (method: Future<SharedMedia?> Function())
-    recordSentMessage (method: Future<void> Function({required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
-    resetInitialSharedMedia (method: Future<void> Function())
+    getInitialSharedMedia (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
+    recordSentMessage (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
+    resetInitialSharedMedia (method: Future<Result<void, AppFailure>> Function(ZfaContext))
     storeInitial (method: void Function(SharedMedia?))
   InMemoryShareSenderAdapter (class extends Object implements ShareSenderPort):
     new (constructor: InMemoryShareSenderAdapter Function())
@@ -109,12 +110,13 @@ package:zuraffa_intents/zuraffa_intents.dart:
     binaryMessenger (getter: BinaryMessenger?)
     isAppleLikeUriPath (getter: bool Function()?)
     sharedMediaStream (getter: Stream<SharedMedia>)
-    getInitialSharedMedia (method: Future<SharedMedia?> Function())
-    recordSentMessage (method: Future<void> Function({required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
-    resetInitialSharedMedia (method: Future<void> Function())
+    getInitialSharedMedia (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
+    recordSentMessage (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
+    resetInitialSharedMedia (method: Future<Result<void, AppFailure>> Function(ZfaContext))
   MethodChannelZuraffaIntentsPlatform (class extends ZuraffaIntentsPlatform, final):
     new (constructor: MethodChannelZuraffaIntentsPlatform Function({BinaryMessenger? binaryMessenger, ShareIntentPort? inbound, bool Function()? isAppleLikeUriPath, ShareSenderPort? outbound, bool? supported}))
     isSupported (getter: bool)
+    dispose (method: Future<void> Function())
     getInitialSharedMedia (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
     recordSentMessage (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
     resetInitialSharedMedia (method: Future<Result<void, AppFailure>> Function(ZfaContext))
@@ -266,6 +268,12 @@ package:zuraffa_intents/zuraffa_intents.dart:
   ShareCommandWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
+  ShareDeepLinkIngress (class extends Object, final):
+    new (const constructor: ShareDeepLinkIngress Function({required IntentsPort intents, required ZfaNavigationPort navigation, Uri? Function(SharedMedia) resolve = defaultShareDeepLinkResolver}))
+    intents (getter: IntentsPort)
+    navigation (getter: ZfaNavigationPort)
+    resolve (getter: Uri? Function(SharedMedia))
+    handleColdStart (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
   ShareFilesCommand (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, ShareCommand, final):
     commandIdPointer (static const getter: String = '/commandId')
     descriptor (static const getter: ZorphyIntentDescriptor<ShareFilesCommand>)
@@ -305,20 +313,20 @@ package:zuraffa_intents/zuraffa_intents.dart:
   ShareIntentPort (class extends Object, abstract):
     new (constructor: ShareIntentPort Function())
     sharedMediaStream (getter: Stream<SharedMedia>)
-    getInitialSharedMedia (method: Future<SharedMedia?> Function())
-    recordSentMessage (method: Future<void> Function({required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
-    resetInitialSharedMedia (method: Future<void> Function())
+    getInitialSharedMedia (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
+    recordSentMessage (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
+    resetInitialSharedMedia (method: Future<Result<void, AppFailure>> Function(ZfaContext))
   ShareIntentService (class extends Object):
     new (constructor: ShareIntentService Function({ShareIntentPort? port, ShareSenderPort? senderPort}))
     platform (constructor: ShareIntentService Function({BinaryMessenger? binaryMessenger}))
     port (getter: ShareIntentPort)
     senderPort (getter: ShareSenderPort)
     sharedMediaStream (getter: Stream<SharedMedia>)
-    getInitialSharedMedia (method: Future<SharedMedia?> Function())
-    recordSentMessage (method: Future<void> Function({required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
-    resetInitialSharedMedia (method: Future<void> Function())
-    shareFiles (method: Future<ShareSendResult> Function({Rect? anchor, required List<String> files, Map<String, String>? mimeHints, String? subject}))
-    shareText (method: Future<ShareSendResult> Function({Rect? anchor, String? subject, required String text}))
+    getInitialSharedMedia (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
+    recordSentMessage (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
+    resetInitialSharedMedia (method: Future<Result<void, AppFailure>> Function(ZfaContext))
+    shareFiles (method: Future<Result<ShareSendResult, AppFailure>> Function({Rect? anchor, required ZfaContext context, required List<String> files, Map<String, String>? mimeHints, String? subject}))
+    shareText (method: Future<Result<ShareSendResult, AppFailure>> Function({Rect? anchor, required ZfaContext context, String? subject, required String text}))
   ShareIntentsApiCodec (class extends StandardMessageCodec):
     new (const constructor: ShareIntentsApiCodec Function())
     readValueOfType (method: Object? Function(int, ReadBuffer))
@@ -513,11 +521,12 @@ package:zuraffa_intents/zuraffa_intents.dart:
   WatchSharesUseCase (class extends Object, final):
     new (const constructor: WatchSharesUseCase Function(IntentsPort))
     call (method: Stream<SharedMedia> Function(ZfaContext))
-  ZuraffaIntentsPlatform (class extends Object implements IntentsPort, abstract):
+  ZuraffaIntentsPlatform (class extends PlatformInterface implements IntentsPort, ZfaPlatformPort, abstract):
     instance (static getter: ZuraffaIntentsPlatform)
     instance= (static setter: ZuraffaIntentsPlatform)
-    reset (static method: void Function())
+    reset (static method: Future<void> Function())
     new (constructor: ZuraffaIntentsPlatform Function())
+  ShareDeepLinkResolver (type alias for Uri? Function(SharedMedia))
 package:zuraffa_intents/tdd/001-intents-port/a1_subject.dart:
   subject_a1@1 (function: String Function())
 package:zuraffa_intents/tdd/001-intents-port/a2_subject.dart:
@@ -553,8 +562,8 @@ package:zuraffa_intents/tdd/001-intents-port/u7_subject.dart:
 package:zuraffa_intents/tdd/001-intents-port/u8_subject.dart:
   subject_u8@1 (function: InMemoryShareIntentAdapter Function())
 package:zuraffa_intents/tdd/001-intents-port/u9_subject.dart:
+  failingPort (function: ShareIntentPort Function(AppFailure))
   subject_u9@1 (function: ShareIntentService Function())
-  throwingPort (function: ShareIntentPort Function(Object))
 package:zuraffa_intents/tdd/002-publishable-plugin/a1_subject.dart:
   subject_a1@2 (function: MethodChannelShareIntentPort Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/a2_subject.dart:
@@ -642,6 +651,7 @@ dart:core:
   Object (referenced)
   Set (referenced)
   String (referenced)
+  Uri (referenced)
   bool (referenced)
   int (referenced)
 dart:ui:
@@ -653,6 +663,8 @@ package:flutter/src/services/binary_messenger.dart ({sdk: flutter}):
   BinaryMessenger (referenced)
 package:flutter/src/services/message_codecs.dart ({sdk: flutter}):
   StandardMessageCodec (referenced)
+package:plugin_platform_interface/plugin_platform_interface.dart (^2.1.8):
+  PlatformInterface (referenced)
 package:share_plus/share_plus.dart (^13.3.0):
   SharePlus (referenced)
 package:zorphy_annotation/src/archetype_bases.dart (^3.9.1):
@@ -670,16 +682,20 @@ package:zorphy_annotation/src/zorphy_intent_descriptor.dart (^3.9.1):
   ZorphyIntentDescriptor (referenced)
 package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.9.1):
   ZorphyWireMode (referenced)
-package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.40):
+package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.41):
   ZfaBootstrapBuilder (referenced)
   ZfaModule (referenced)
-package:zuraffa_core/src/durable/store/zfa_type_registry.dart (^8.0.0-dev.40):
+package:zuraffa_core/src/durable/store/zfa_type_registry.dart (^8.0.0-dev.41):
   ZfaTypeRegistry (referenced)
-package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.40):
+package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.41):
   ZfaContext (referenced)
-package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.40):
+package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.41):
   AppFailure (referenced)
-package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.40):
+package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.41):
   Result (referenced)
-package:zuraffa_core/src/testing/mock_scenario_policy.dart (^8.0.0-dev.40):
+package:zuraffa_core/src/runtime/platform/zfa_platform_port.dart (^8.0.0-dev.41):
+  ZfaPlatformPort (referenced)
+package:zuraffa_core/src/runtime/route/zfa_navigation_port.dart (^8.0.0-dev.41):
+  ZfaNavigationPort (referenced)
+package:zuraffa_core/src/testing/mock_scenario_policy.dart (^8.0.0-dev.41):
   MockScenarioPolicy (see above)

@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_intents/src/domain/entities/shared_media/shared_media.dart';
 import 'package:zuraffa_intents/src/platform/wire/share_intents_wire.dart';
 import 'package:zuraffa_intents/tdd/002-publishable-plugin/a2_subject.dart'
@@ -29,12 +30,14 @@ void main() {
         },
       );
 
-      await port.recordSentMessage(
+      final result = await port.recordSentMessage(
         conversationIdentifier: 'conv-9',
         conversationName: 'Mom',
         conversationImageFilePath: '/tmp/mom.png',
         serviceName: 'iMessage',
+        context: ZfaContext.root(),
       );
+      expect(result.isOk, isTrue);
 
       final envelope = captured! as List<Object?>;
       expect(envelope.length, 1);

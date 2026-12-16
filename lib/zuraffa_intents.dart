@@ -23,6 +23,7 @@
 library;
 
 export 'src/application/intents_use_cases.dart';
+export 'src/application/share_deep_link_ingress.dart';
 export 'src/data/intents/in_memory_share_intent_adapter.dart';
 export 'src/data/outbound/in_memory_share_sender_adapter.dart';
 export 'src/domain/entities/enums/shared_attachment_type.dart';

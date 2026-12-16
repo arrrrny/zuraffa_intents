@@ -9,10 +9,10 @@ import 'package:zuraffa_intents/zuraffa_intents.dart';
 /// A scripted legacy inbound port: the platform side of the seam without a
 /// channel, so the v8 boundary policy can be exercised in pure Dart.
 final class _ScriptedInbound implements ShareIntentPort {
-  _ScriptedInbound({this.error, SharedMedia? initial})
+  _ScriptedInbound({this.failure, SharedMedia? initial})
     : _initial = initial ?? ShareFixtures.incomingText();
 
-  final Object? error;
+  final AppFailure? failure;
   SharedMedia? _initial;
   final StreamController<SharedMedia> controller =
       StreamController<SharedMedia>.broadcast();
@@ -21,26 +21,35 @@ final class _ScriptedInbound implements ShareIntentPort {
   int resets = 0;
 
   @override
-  Future<SharedMedia?> getInitialSharedMedia() async {
+  Future<Result<SharedMedia?, AppFailure>> getInitialSharedMedia(
+    ZfaContext context,
+  ) async {
     reads++;
-    if (error != null) throw error!;
-    return _initial;
+    final scripted = failure;
+    if (scripted != null) return Err<SharedMedia?, AppFailure>(scripted);
+    return Ok<SharedMedia?, AppFailure>(_initial);
   }
 
   @override
-  Future<void> resetInitialSharedMedia() async {
+  Future<Result<void, AppFailure>> resetInitialSharedMedia(
+    ZfaContext context,
+  ) async {
     resets++;
     _initial = null;
+    return const Ok<void, AppFailure>(null);
   }
 
   @override
-  Future<void> recordSentMessage({
+  Future<Result<void, AppFailure>> recordSentMessage({
     required String conversationIdentifier,
     required String conversationName,
     String? conversationImageFilePath,
     String? serviceName,
+    required ZfaContext context,
   }) async {
-    if (error != null) throw error!;
+    final scripted = failure;
+    if (scripted != null) return Err<void, AppFailure>(scripted);
+    return const Ok<void, AppFailure>(null);
   }
 
   @override
@@ -159,27 +168,33 @@ void main() {
     });
   });
 
-  group('malformed payload', () {
-    test('a decoding error becomes a typed boundary failure', () async {
+  group('typed inbound boundary', () {
+    test(
+      'the inbound driver\'s typed failure passes through unchanged',
+      () async {
+        final scripted = IntentsFailure.malformedPayload('bad wire map');
+        final platform = MethodChannelZuraffaIntentsPlatform(
+          inbound: _ScriptedInbound(failure: scripted),
+          outbound: _RecordingOutbound(),
+        );
+        final result = await platform.getInitialSharedMedia(ZfaContext.root());
+
+        expect(result.isErr, isTrue);
+        expect(result.errorOrNull, same(scripted));
+        expect(result.errorOrNull?.code, IntentsFailureCodes.malformedPayload);
+      },
+    );
+
+    test('a channel error keeps the seam\'s channel code', () async {
+      final scripted = IntentsFailure.channelError('no channel');
       final platform = MethodChannelZuraffaIntentsPlatform(
-        inbound: _ScriptedInbound(error: TypeError()),
+        inbound: _ScriptedInbound(failure: scripted),
         outbound: _RecordingOutbound(),
       );
       final result = await platform.getInitialSharedMedia(ZfaContext.root());
 
       expect(result.isErr, isTrue);
-      expect(result.errorOrNull?.code, IntentsFailureCodes.malformedPayload);
-    });
-
-    test('an out-of-range wire index is a typed boundary failure', () async {
-      final platform = MethodChannelZuraffaIntentsPlatform(
-        inbound: _ScriptedInbound(error: RangeError('index out of range')),
-        outbound: _RecordingOutbound(),
-      );
-      final result = await platform.getInitialSharedMedia(ZfaContext.root());
-
-      expect(result.isErr, isTrue);
-      expect(result.errorOrNull?.code, IntentsFailureCodes.malformedPayload);
+      expect(result.errorOrNull?.code, IntentsFailureCodes.channelError);
     });
   });
 
@@ -268,7 +283,9 @@ void main() {
 
     test('a missing plugin is normalized to unsupported platform', () async {
       final platform = MethodChannelZuraffaIntentsPlatform(
-        inbound: _ScriptedInbound(error: MissingPluginException('no impl')),
+        inbound: _ScriptedInbound(
+          failure: IntentsFailure.unsupportedPlatform('no impl'),
+        ),
         outbound: _RecordingOutbound(),
       );
       final result = await platform.getInitialSharedMedia(ZfaContext.root());

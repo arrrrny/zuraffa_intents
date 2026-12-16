@@ -12,8 +12,9 @@
 //     arguments (conversationIdentifier, conversationName,
 //     conversationImageFilePath, serviceName) and maps them onto the
 //     carrier exactly like the plugin does.
-//   - PlatformException      — surfaced verbatim in the error banner
-//     (e.g. `channel-error` when a native half is missing).
+//   - AppFailure             — the typed failure of every port call,
+//     surfaced in the error banner (e.g. `channel-error` when a native
+//     half is missing).
 //
 // The "in-memory demo" switch swaps the platform driver for the pure-Dart
 // InMemoryShareIntentAdapter, whose producer side (storeInitial / emit)
@@ -23,8 +24,8 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_intents/zuraffa_intents.dart';
 
 Future<void> main() async {
@@ -70,6 +71,9 @@ class _ShareIntentsPageState extends State<ShareIntentsPage> {
   final _events = <SharedMedia>[];
   SharedMedia? _initialShare;
   String? _error;
+
+  /// The execution context every typed port call takes.
+  final ZfaContext _context = ZfaContext.root();
   bool _demoMode = false;
 
   // recordSentMessage form — all four arguments the plugin carries.
@@ -96,45 +100,42 @@ class _ShareIntentsPageState extends State<ShareIntentsPage> {
   }
 
   Future<void> _readInitialShare() async {
-    try {
-      final media = await _service.getInitialSharedMedia();
-      setState(() {
-        _initialShare = media;
-        _error = null;
-      });
-    } on PlatformException catch (error) {
-      setState(() => _error = 'code=${error.code} message=${error.message}');
-    }
+    final result = await _service.getInitialSharedMedia(_context);
+    setState(() {
+      _initialShare = result.valueOrNull;
+      _error = result.errorOrNull?.message;
+    });
   }
 
   Future<void> _resetInitialShare() async {
-    try {
-      await _service.resetInitialSharedMedia();
-      await _readInitialShare();
-    } on PlatformException catch (error) {
-      setState(() => _error = 'code=${error.code} message=${error.message}');
+    final reset = await _service.resetInitialSharedMedia(_context);
+    if (reset.errorOrNull != null) {
+      setState(() => _error = reset.errorOrNull!.message);
+      return;
     }
+    await _readInitialShare();
   }
 
   Future<void> _recordSentMessage() async {
-    try {
-      await _service.recordSentMessage(
-        conversationIdentifier: _conversationId.text.trim(),
-        conversationName: _conversationName.text.trim(),
-        conversationImageFilePath: _conversationImage.text.trim().isEmpty
-            ? null
-            : _conversationImage.text.trim(),
-        serviceName: _serviceName.text.trim().isEmpty
-            ? null
-            : _serviceName.text.trim(),
-      );
-      setState(() => _error = null);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('suggestion recorded')));
-    } on PlatformException catch (error) {
-      setState(() => _error = 'code=${error.code} message=${error.message}');
+    final result = await _service.recordSentMessage(
+      conversationIdentifier: _conversationId.text.trim(),
+      conversationName: _conversationName.text.trim(),
+      conversationImageFilePath: _conversationImage.text.trim().isEmpty
+          ? null
+          : _conversationImage.text.trim(),
+      serviceName: _serviceName.text.trim().isEmpty
+          ? null
+          : _serviceName.text.trim(),
+      context: _context,
+    );
+    if (result.errorOrNull != null) {
+      setState(() => _error = result.errorOrNull!.message);
+      return;
     }
+    setState(() => _error = null);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('suggestion recorded')));
   }
 
   // ---- demo-mode producers (the in-memory adapter's test side) ----

@@ -4,7 +4,9 @@ library;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_intents/src/domain/entities/shared_media/shared_media.dart';
+import 'package:zuraffa_intents/src/domain/intents/intents_port.dart';
 import 'package:zuraffa_intents/src/platform/wire/share_intents_wire.dart';
 import 'package:zuraffa_intents/tdd/002-publishable-plugin/a1_subject.dart'
     as subject;
@@ -31,16 +33,19 @@ void main() {
           ),
         },
       );
-      final result = await port.getInitialSharedMedia();
-      expect(result, isA<SharedMedia>());
-      expect(result!.content, 'boot share');
-      expect(result.conversationIdentifier, 'conv-9');
+      final result = await port.getInitialSharedMedia(ZfaContext.root());
+      expect(result.valueOrNull, isA<SharedMedia>());
+      expect(result.valueOrNull!.content, 'boot share');
+      expect(result.valueOrNull!.conversationIdentifier, 'conv-9');
 
       binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
         channel,
         (message) async => <Object?, Object?>{'result': null},
       );
-      expect(await port.getInitialSharedMedia(), isNull);
+      expect(
+        (await port.getInitialSharedMedia(ZfaContext.root())).valueOrNull,
+        isNull,
+      );
 
       binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
         channel,
@@ -52,30 +57,19 @@ void main() {
           },
         },
       );
-      await expectLater(
-        port.getInitialSharedMedia(),
-        throwsA(
-          isA<PlatformException>()
-              .having((e) => e.code, 'code', 'NATIVE_ERR')
-              .having((e) => e.message, 'message', 'donating failed')
-              .having((e) => e.details, 'details', 42),
-        ),
-      );
+      final failed = await port.getInitialSharedMedia(ZfaContext.root());
+      expect(failed.isErr, isTrue);
+      expect(failed.errorOrNull!.code, 'NATIVE_ERR');
+      expect(failed.errorOrNull!.message, contains('donating failed'));
+      expect(failed.errorOrNull!.message, contains('42'));
 
       binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
         channel,
         null,
       );
-      await expectLater(
-        port.getInitialSharedMedia(),
-        throwsA(
-          isA<PlatformException>().having(
-            (e) => e.code,
-            'code',
-            'channel-error',
-          ),
-        ),
-      );
+      final missing = await port.getInitialSharedMedia(ZfaContext.root());
+      expect(missing.isErr, isTrue);
+      expect(missing.errorOrNull!.code, IntentsFailureCodes.channelError);
     });
   });
 }

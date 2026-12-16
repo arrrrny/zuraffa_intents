@@ -14,7 +14,7 @@ import 'package:zuraffa_intents/zuraffa_intents.dart';
 /// lands in the green phase (tasks 4.x).
 
 /// A hand-rolled scripted port: records recordSentMessage arguments and
-/// throws a scripted error when asked. No mocking library.
+/// answers a scripted failure when asked. No mocking library.
 class ScriptedShareIntentPort implements ShareIntentPort {
   final List<Map<String, Object?>> recordedArgs = [];
   final StreamController<SharedMedia> _controller =
@@ -25,22 +25,25 @@ class ScriptedShareIntentPort implements ShareIntentPort {
   /// (StreamController.stream returns a new view on every access).
   late final Stream<SharedMedia> _stream = _controller.stream;
 
-  /// When non-null, port reads surface this error verbatim.
-  Object? error;
+  /// When non-null, port reads answer this failure unchanged.
+  AppFailure? error;
 
   @override
-  Future<SharedMedia?> getInitialSharedMedia() async {
+  Future<Result<SharedMedia?, AppFailure>> getInitialSharedMedia(
+    ZfaContext context,
+  ) async {
     final scripted = error;
-    if (scripted != null) throw scripted;
-    return null;
+    if (scripted != null) return Err<SharedMedia?, AppFailure>(scripted);
+    return const Ok<SharedMedia?, AppFailure>(null);
   }
 
   @override
-  Future<void> recordSentMessage({
+  Future<Result<void, AppFailure>> recordSentMessage({
     required String conversationIdentifier,
     required String conversationName,
     String? conversationImageFilePath,
     String? serviceName,
+    required ZfaContext context,
   }) async {
     recordedArgs.add(<String, Object?>{
       'conversationIdentifier': conversationIdentifier,
@@ -48,12 +51,16 @@ class ScriptedShareIntentPort implements ShareIntentPort {
       'conversationImageFilePath': conversationImageFilePath,
       'serviceName': serviceName,
     });
+    return const Ok<void, AppFailure>(null);
   }
 
   @override
-  Future<void> resetInitialSharedMedia() async {
+  Future<Result<void, AppFailure>> resetInitialSharedMedia(
+    ZfaContext context,
+  ) async {
     final scripted = error;
-    if (scripted != null) throw scripted;
+    if (scripted != null) return Err<void, AppFailure>(scripted);
+    return const Ok<void, AppFailure>(null);
   }
 
   @override
@@ -266,7 +273,10 @@ void main() {
     test('U9: a fresh adapter reports null initial media', () async {
       final adapter = InMemoryShareIntentAdapter();
 
-      expect(await adapter.getInitialSharedMedia(), isNull);
+      expect(
+        (await adapter.getInitialSharedMedia(ZfaContext.root())).valueOrNull,
+        isNull,
+      );
     });
 
     test('U10: a stored initial share is served verbatim and repeatably '
@@ -283,23 +293,31 @@ void main() {
       );
       adapter.storeInitial(share);
 
-      final first = await adapter.getInitialSharedMedia();
-      final second = await adapter.getInitialSharedMedia();
+      final context = ZfaContext.root();
+      final first = await adapter.getInitialSharedMedia(context);
+      final second = await adapter.getInitialSharedMedia(context);
 
-      expect(identical(first, second), isTrue);
-      expect(first!.content, 'boot share');
-      expect(first.attachments![0].path, '/tmp/a.png');
+      expect(identical(first.valueOrNull, second.valueOrNull), isTrue);
+      expect(first.valueOrNull!.content, 'boot share');
+      expect(first.valueOrNull!.attachments![0].path, '/tmp/a.png');
     });
 
     test('U11: reset clears the stored share and is idempotent', () async {
       final adapter = InMemoryShareIntentAdapter();
       adapter.storeInitial(SharedMedia.fromTrusted(content: 'once'));
 
-      await adapter.resetInitialSharedMedia();
-      expect(await adapter.getInitialSharedMedia(), isNull);
+      final context = ZfaContext.root();
+      await adapter.resetInitialSharedMedia(context);
+      expect(
+        (await adapter.getInitialSharedMedia(context)).valueOrNull,
+        isNull,
+      );
 
-      await adapter.resetInitialSharedMedia();
-      expect(await adapter.getInitialSharedMedia(), isNull);
+      await adapter.resetInitialSharedMedia(context);
+      expect(
+        (await adapter.getInitialSharedMedia(context)).valueOrNull,
+        isNull,
+      );
     });
   });
 
@@ -313,6 +331,7 @@ void main() {
         conversationName: 'Mom',
         conversationImageFilePath: '/tmp/mom.png',
         serviceName: 'WhatsApp',
+        context: ZfaContext.root(),
       );
 
       final record = adapter.sentMessageRecords.single;
@@ -326,14 +345,17 @@ void main() {
         'optionals record as null', () async {
       final adapter = InMemoryShareIntentAdapter();
 
+      final context = ZfaContext.root();
       await adapter.recordSentMessage(
         conversationIdentifier: 'conv-1',
         conversationName: 'Mom',
+        context: context,
       );
       await adapter.recordSentMessage(
         conversationIdentifier: 'conv-2',
         conversationName: 'Dad',
         serviceName: 'Telegram',
+        context: context,
       );
 
       expect(adapter.sentMessageRecords, hasLength(2));
@@ -403,15 +425,25 @@ void main() {
       final service = ShareIntentService();
 
       expect(service.port, isA<InMemoryShareIntentAdapter>());
-      expect(await service.getInitialSharedMedia(), isNull);
+      final context = ZfaContext.root();
+      expect(
+        (await service.getInitialSharedMedia(context)).valueOrNull,
+        isNull,
+      );
 
       (service.port as InMemoryShareIntentAdapter).storeInitial(
         SharedMedia.fromTrusted(content: 'boot'),
       );
-      expect((await service.getInitialSharedMedia())!.content, 'boot');
+      expect(
+        (await service.getInitialSharedMedia(context)).valueOrNull!.content,
+        'boot',
+      );
 
-      await service.resetInitialSharedMedia();
-      expect(await service.getInitialSharedMedia(), isNull);
+      await service.resetInitialSharedMedia(context);
+      expect(
+        (await service.getInitialSharedMedia(context)).valueOrNull,
+        isNull,
+      );
     });
 
     test('U18: recordSentMessage arguments pass through verbatim and a '
@@ -424,6 +456,7 @@ void main() {
         conversationName: 'n-1',
         conversationImageFilePath: 'i-1',
         serviceName: 's-1',
+        context: ZfaContext.root(),
       );
 
       expect(port.recordedArgs, hasLength(1));
@@ -432,16 +465,13 @@ void main() {
       expect(port.recordedArgs.single['conversationImageFilePath'], 'i-1');
       expect(port.recordedArgs.single['serviceName'], 's-1');
 
-      final boom = StateError('transport dead');
+      final boom = AppFailure.unexpected(
+        code: 'transport',
+        message: 'transport dead',
+      );
       port.error = boom;
-      Object? surfaced;
-      try {
-        await service.getInitialSharedMedia();
-      } catch (error) {
-        surfaced = error;
-      }
-      expect(surfaced, isA<StateError>());
-      expect(identical(surfaced, boom), isTrue);
+      final surfaced = await service.getInitialSharedMedia(ZfaContext.root());
+      expect(surfaced.errorOrNull, same(boom));
     });
 
     test('U19: the service re-exposes the port stream identically and the '

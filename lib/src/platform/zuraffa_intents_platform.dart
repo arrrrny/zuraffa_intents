@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:zuraffa_core/runtime.dart';
 
 import '../domain/entities/shared_media/shared_media.dart';
@@ -17,20 +18,37 @@ import 'share_plus/share_plus_share_sender_port.dart';
 /// It is the typed [IntentsPort] plus the process-wide default instance a
 /// plugin host registers. The default is the method-channel driver; tests
 /// and alternate platforms set [instance] (and [reset] it in teardown).
-abstract class ZuraffaIntentsPlatform implements IntentsPort {
-  ZuraffaIntentsPlatform();
+///
+/// The default lives in a [ZfaPlatformPortRegistry] instead of a hand-rolled
+/// mutable global (zuraffa_core#362): one typed slot, a lazy factory, and the
+/// lifecycle operations ([reset] for tests, [dispose] for good) every
+/// consumer needs. It is also a [PlatformInterface], so `instance =` verifies
+/// the assigned value carries this package's token before it is registered.
+abstract class ZuraffaIntentsPlatform extends PlatformInterface
+    implements IntentsPort, ZfaPlatformPort {
+  ZuraffaIntentsPlatform() : super(token: _token);
 
-  static ZuraffaIntentsPlatform? _instance;
+  static final Object _token = Object();
+
+  static final ZfaPlatformPortRegistry<ZuraffaIntentsPlatform> _platform =
+      ZfaPlatformPortRegistry<ZuraffaIntentsPlatform>(
+        MethodChannelZuraffaIntentsPlatform.new,
+      );
 
   /// The registered platform, lazily the method-channel driver.
-  static ZuraffaIntentsPlatform get instance =>
-      _instance ??= MethodChannelZuraffaIntentsPlatform();
+  static ZuraffaIntentsPlatform get instance => _platform.port;
 
   /// Replaces the registered platform (tests, alternate adapters).
-  static set instance(ZuraffaIntentsPlatform value) => _instance = value;
+  ///
+  /// Throws an [AssertionError] when [value] did not go through this
+  /// package's [ZuraffaIntentsPlatform] constructor (the token check).
+  static set instance(ZuraffaIntentsPlatform value) {
+    PlatformInterface.verifyToken(value, _token);
+    _platform.register(value);
+  }
 
   /// Forgets the registered platform so the next read mints a fresh one.
-  static void reset() => _instance = null;
+  static Future<void> reset() => _platform.resetForTesting();
 }
 
 /// The method-channel platform: the real native share pipeline on the
@@ -39,9 +57,11 @@ abstract class ZuraffaIntentsPlatform implements IntentsPort {
 ///
 /// This is the v8 seam over the spec-001/002/1205 drivers: the existing
 /// [MethodChannelShareIntentPort] and [SharePlusShareSenderPort] keep owning
-/// the wire, and this class owns the boundary policy instead of them —
-/// [ZfaContext] cancellation, [Result] returns, and the normalization of a
-/// raw channel error into the closed [AppFailure] vocabulary.
+/// the wire, and this class owns the boundary policy around them —
+/// [ZfaContext] cancellation on the outbound calls and the live stream,
+/// [Result] returns, and the normalization of a raw channel error into the
+/// closed [AppFailure] vocabulary. The inbound driver guards its own calls
+/// (zuraffa_core#362), so its typed results pass through unchanged.
 final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
   MethodChannelZuraffaIntentsPlatform({
     BinaryMessenger? binaryMessenger,
@@ -70,9 +90,18 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
   @override
   bool get isSupported => _supported;
 
+  /// Releases whatever this platform holds.
+  ///
+  /// The platform itself owns no long-lived resource: each watched stream is
+  /// owned by the subscription the caller holds (and cancelled through it),
+  /// and the drivers are stateless per call. The method is the
+  /// [ZfaPlatformPort] contract the registry's reset path calls.
+  @override
+  Future<void> dispose() async {}
+
   /// The boundary policy for one thrown platform error: the closed
-  /// [AppFailure] vocabulary, shared by the [Result] methods and the live
-  /// stream so no raw channel error reaches a caller.
+  /// [AppFailure] vocabulary, shared by the outbound [Result] methods and the
+  /// live stream so no raw channel error reaches a caller.
   static AppFailure _normalize(Object error, [StackTrace? stackTrace]) {
     if (error is AppFailure) return error;
     if (error is MissingPluginException) {
@@ -113,15 +142,34 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
     }
   }
 
+  /// The platform-level pre-flight for an inbound call: a context that is
+  /// already done answers its abort failure without touching the driver.
+  /// The driver guards the call itself (pre-, in- and post-flight); this only
+  /// keeps the platform's own contract true for any driver.
+  Future<Result<T, AppFailure>> _inboundCall<T>(
+    ZfaContext context,
+    Future<Result<T, AppFailure>> Function() call,
+  ) {
+    final abort = context.abortFailure;
+    if (abort != null) return Future<Result<T, AppFailure>>.value(Err(abort));
+    return call();
+  }
+
   @override
   Future<Result<SharedMedia?, AppFailure>> getInitialSharedMedia(
     ZfaContext context,
-  ) => _guard<SharedMedia?>(context, _inbound.getInitialSharedMedia);
+  ) => _inboundCall<SharedMedia?>(
+    context,
+    () => _inbound.getInitialSharedMedia(context),
+  );
 
   @override
   Future<Result<void, AppFailure>> resetInitialSharedMedia(
     ZfaContext context,
-  ) => _guard<void>(context, _inbound.resetInitialSharedMedia);
+  ) => _inboundCall<void>(
+    context,
+    () => _inbound.resetInitialSharedMedia(context),
+  );
 
   @override
   Future<Result<void, AppFailure>> recordSentMessage({
@@ -131,13 +179,14 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
     String? serviceName,
     required ZfaContext context,
   }) {
-    return _guard<void>(
+    return _inboundCall<void>(
       context,
       () => _inbound.recordSentMessage(
         conversationIdentifier: conversationIdentifier,
         conversationName: conversationName,
         conversationImageFilePath: conversationImageFilePath,
         serviceName: serviceName,
+        context: context,
       ),
     );
   }
