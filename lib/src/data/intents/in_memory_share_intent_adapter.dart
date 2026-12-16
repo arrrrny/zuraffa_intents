@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:zuraffa_core/runtime.dart';
+
 import '../../domain/entities/shared_media/shared_media.dart';
 import '../../domain/intents/share_intent_port.dart';
 
@@ -11,6 +13,10 @@ import '../../domain/intents/share_intent_port.dart';
 /// onto the broadcast stream, and [sentMessageRecords] exposes what the
 /// app recorded through [recordSentMessage] so tests can pin the
 /// argument mapping.
+///
+/// It honors the typed contract without a platform behind it: every call
+/// consults the caller's [ZfaContext] (a cancelled or expired context
+/// answers its abort failure) and answers a kernel [Result].
 class InMemoryShareIntentAdapter implements ShareIntentPort {
   /// The boot-time share, served until explicitly reset.
   SharedMedia? _initialSharedMedia;
@@ -41,15 +47,24 @@ class InMemoryShareIntentAdapter implements ShareIntentPort {
       List.unmodifiable(_sentMessageRecords);
 
   @override
-  Future<SharedMedia?> getInitialSharedMedia() async => _initialSharedMedia;
+  Future<Result<SharedMedia?, AppFailure>> getInitialSharedMedia(
+    ZfaContext context,
+  ) async {
+    final abort = context.abortFailure;
+    if (abort != null) return Err<SharedMedia?, AppFailure>(abort);
+    return Ok<SharedMedia?, AppFailure>(_initialSharedMedia);
+  }
 
   @override
-  Future<void> recordSentMessage({
+  Future<Result<void, AppFailure>> recordSentMessage({
     required String conversationIdentifier,
     required String conversationName,
     String? conversationImageFilePath,
     String? serviceName,
+    required ZfaContext context,
   }) async {
+    final abort = context.abortFailure;
+    if (abort != null) return Err<void, AppFailure>(abort);
     _sentMessageRecords.add(
       SharedMedia.fromTrusted(
         conversationIdentifier: conversationIdentifier,
@@ -58,11 +73,17 @@ class InMemoryShareIntentAdapter implements ShareIntentPort {
         imageFilePath: conversationImageFilePath,
       ),
     );
+    return const Ok<void, AppFailure>(null);
   }
 
   @override
-  Future<void> resetInitialSharedMedia() async {
+  Future<Result<void, AppFailure>> resetInitialSharedMedia(
+    ZfaContext context,
+  ) async {
+    final abort = context.abortFailure;
+    if (abort != null) return Err<void, AppFailure>(abort);
     _initialSharedMedia = null;
+    return const Ok<void, AppFailure>(null);
   }
 
   @override

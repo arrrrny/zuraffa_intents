@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.11.0
+  zuraffa_core: ^8.0.0-dev.41
   zuraffa_intents:
     path: ../
 

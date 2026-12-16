@@ -12,6 +12,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_intents/src/domain/entities/shared_media/shared_media.dart';
 import 'package:zuraffa_intents/tdd/001-intents-port/u6_subject.dart'
     as subject;
@@ -22,25 +23,26 @@ void main() {
       'U6 — The initial-share lifecycle on `ShareIntentPort` MUST work',
       () async {
         final port = subject.subject_u6();
+        final context = ZfaContext.root();
 
         // Fresh state: nothing stored.
-        expect(await port.getInitialSharedMedia(), isNull);
+        expect((await port.getInitialSharedMedia(context)).valueOrNull, isNull);
 
         // Stored: reads are repeatable until reset.
         final share = SharedMedia.fromTrusted(content: 'boot-share');
         port.storeInitial(share);
-        final first = await port.getInitialSharedMedia();
-        final second = await port.getInitialSharedMedia();
-        expect(first, isNotNull);
-        expect(second, isNotNull);
-        expect(first!.content, 'boot-share');
-        expect(second!.content, 'boot-share');
+        final first = await port.getInitialSharedMedia(context);
+        final second = await port.getInitialSharedMedia(context);
+        expect(first.valueOrNull, isNotNull);
+        expect(second.valueOrNull, isNotNull);
+        expect(first.valueOrNull!.content, 'boot-share');
+        expect(second.valueOrNull!.content, 'boot-share');
 
         // Explicit reset clears; a second reset is idempotent.
-        await port.resetInitialSharedMedia();
-        expect(await port.getInitialSharedMedia(), isNull);
-        await port.resetInitialSharedMedia();
-        expect(await port.getInitialSharedMedia(), isNull);
+        await port.resetInitialSharedMedia(context);
+        expect((await port.getInitialSharedMedia(context)).valueOrNull, isNull);
+        await port.resetInitialSharedMedia(context);
+        expect((await port.getInitialSharedMedia(context)).valueOrNull, isNull);
       },
     );
   });

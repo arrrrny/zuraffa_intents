@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_intents/src/platform/wire/share_intents_wire.dart';
 import 'package:zuraffa_intents/tdd/002-publishable-plugin/u7_subject.dart'
     as subject;
@@ -32,7 +33,10 @@ void main() {
             },
           );
 
-          await port.resetInitialSharedMedia();
+          expect(
+            (await port.resetInitialSharedMedia(ZfaContext.root())).isOk,
+            isTrue,
+          );
           expect(captured, isNull, reason: 'reset sends a null payload');
           expect(identical(captured, null), isTrue);
 
@@ -46,14 +50,10 @@ void main() {
               },
             },
           );
-          await expectLater(
-            port.resetInitialSharedMedia(),
-            throwsA(
-              isA<PlatformException>()
-                  .having((e) => e.code, 'code', 'RESET_ERR')
-                  .having((e) => e.message, 'message', 'reset failed'),
-            ),
-          );
+          final failed = await port.resetInitialSharedMedia(ZfaContext.root());
+          expect(failed.isErr, isTrue);
+          expect(failed.errorOrNull!.code, 'RESET_ERR');
+          expect(failed.errorOrNull!.message, 'reset failed');
         },
       );
     },

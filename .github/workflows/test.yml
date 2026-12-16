@@ -13,15 +13,26 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Least privilege: every job here only reads the repository. A workflow
+# without this block inherits the repository default, which may be read/write.
+permissions:
+  contents: read
+
+env:
+  # One channel for every lane: the pubspec floor is what decides the SDK, the
+  # channel only decides which build of it CI installs.
+  FLUTTER_CHANNEL: stable
+
 jobs:
   test:
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # Issue #28: a sibling `path:` override only resolves on a developer
       # checkout, so it has to be caught here. `flutter pub get` is the next
@@ -29,9 +40,9 @@ jobs:
       - name: guard against path dependencies outside the repo
         run: python3 scripts/check_path_deps.py
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
-          channel: stable
+          channel: ${{ env.FLUTTER_CHANNEL }}
           cache: true
 
       - name: flutter pub get
@@ -40,9 +51,132 @@ jobs:
       - name: flutter analyze
         run: flutter analyze --fatal-infos
 
+      # The shared-host guard (arrrrny/forklift#176): an uncapped `flutter test`
+      # fan starved a host once. There is no config-file knob for it, so the
+      # flag is the only lever and it is passed every time.
       - name: flutter test
-        run: flutter test
+        run: flutter test --concurrency=2
 
       - name: publish dry-run (no warnings)
         if: matrix.os == 'ubuntu-latest'
         run: flutter pub publish --dry-run
+
+  # The public API is a contract: `api.txt` is its committed golden, and a
+  # change that adds, removes or reshapes an exported declaration fails here
+  # until the golden is regenerated (`dart run api_summary --write`) in the
+  # same PR.
+  api:
+    name: api.txt golden is current
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: Public API summary matches the golden
+        run: dart run api_summary --check --allow-non-public-types
+
+  # The Dart suite mocks the method channel, so it never compiles the Kotlin /
+  # Swift plugin against the SDK it targets. A native build does: it catches a
+  # platform-side break (a renamed channel, a bad podspec/gradle wiring) the
+  # mocked suite cannot see. One build per supported platform.
+  native:
+    name: native build (${{ matrix.platform }})
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: android
+            command: flutter build apk --debug
+          - os: macos-latest
+            platform: macos
+            command: flutter build macos --debug
+          - os: macos-latest
+            platform: ios
+            command: flutter build ios --simulator --no-codesign
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: example
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: ${{ matrix.command }}
+        run: ${{ matrix.command }}
+
+  # 100% mutation gate, on the shared `zuraffa_mutation_gate` engine (the same
+  # one zuraffa_core, zorphy and zuraffa_codegen run). A mutant that survives
+  # the suite is a behaviour no test asserts; the gate fails closed on one.
+  #
+  # Diff-scoped by design: a PR sweeps only the scoped files its diff touches
+  # (`--emit-changed-config`), so a file's historical survivors never block an
+  # unrelated change, and the cost is the diff, not the scope. A push sweeps
+  # the range it pushed, the same way.
+  mutation:
+    name: 100% mutation gate
+    runs-on: ubuntu-latest
+    # The gate's own per-mutant bound is the scope's `<command timeout>`; this
+    # job cap only stops a wedged runner holding the queue.
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # The gate diffs against the merge base, so the history must be here.
+          fetch-depth: 0
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: Resolve the scope this run sweeps
+        id: swept
+        run: |
+          set -euo pipefail
+          if [ -n "${{ github.base_ref }}" ]; then
+            base="origin/${{ github.base_ref }}"
+          else
+            # Push: compare against what the branch was before the push.
+            base="${{ github.event.before }}"
+            if [ -z "$base" ] || printf '%s' "$base" | grep -qE '^0+$'; then
+              base="$(git rev-parse HEAD^ 2>/dev/null || echo '')"
+            elif ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+              base="$(git rev-parse HEAD^ 2>/dev/null || echo '')"
+            fi
+          fi
+          dart run zuraffa_mutation_gate:zmutation_gate \
+            --base "$base" --head HEAD \
+            --emit-changed-config mutation-out/changed-scope.xml
+          if grep -q '<file>' mutation-out/changed-scope.xml; then
+            echo "scope=mutation-out/changed-scope.xml" >> "$GITHUB_OUTPUT"
+          else
+            echo "scope=" >> "$GITHUB_OUTPUT"
+            echo 'mutation gate: the diff touches no scoped file — nothing to sweep'
+          fi
+
+      - name: Sweep and grade the changed scope at 100%
+        if: steps.swept.outputs.scope != ''
+        run: |
+          dart run zuraffa_mutation_gate:zmutation_gate \
+            --scope "${{ steps.swept.outputs.scope }}" \
+            --run "${{ steps.swept.outputs.scope }}" --out mutation-out/sweep

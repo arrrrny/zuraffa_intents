@@ -305,10 +305,10 @@ void main() {
         },
       );
 
-      final result = await port.getInitialSharedMedia();
-      expect(result, isA<SharedMedia>());
-      expect(result!.content, 'boot share');
-      expect(result.conversationIdentifier, 'conv-9');
+      final result = await port.getInitialSharedMedia(ZfaContext.root());
+      expect(result.valueOrNull, isA<SharedMedia>());
+      expect(result.valueOrNull!.content, 'boot share');
+      expect(result.valueOrNull!.conversationIdentifier, 'conv-9');
 
       binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
         channel,
@@ -316,7 +316,10 @@ void main() {
           return <Object?, Object?>{'result': null};
         },
       );
-      expect(await port.getInitialSharedMedia(), isNull);
+      expect(
+        (await port.getInitialSharedMedia(ZfaContext.root())).valueOrNull,
+        isNull,
+      );
 
       binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
         channel,
@@ -346,17 +349,14 @@ void main() {
         },
       );
 
-      Object? surfaced;
-      try {
-        await port.getInitialSharedMedia();
-      } catch (error) {
-        surfaced = error;
-      }
-      expect(surfaced, isA<PlatformException>());
-      final exception = surfaced! as PlatformException;
-      expect(exception.code, 'NATIVE_ERR');
-      expect(exception.message, 'Error: donating insendmessage intent');
-      expect(exception.details, isNull);
+      final result = await port.getInitialSharedMedia(ZfaContext.root());
+      expect(result.isErr, isTrue);
+      expect(result.errorOrNull, isA<AppFailure>());
+      expect(result.errorOrNull!.code, 'NATIVE_ERR');
+      expect(
+        result.errorOrNull!.message,
+        'Error: donating insendmessage intent',
+      );
 
       binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
         channel,
@@ -380,16 +380,11 @@ void main() {
           (message) async => null,
         );
 
-        Object? surfaced;
-        try {
-          await port.getInitialSharedMedia();
-        } catch (error) {
-          surfaced = error;
-        }
-        expect(surfaced, isA<PlatformException>());
-        expect((surfaced! as PlatformException).code, 'channel-error');
+        final result = await port.getInitialSharedMedia(ZfaContext.root());
+        expect(result.isErr, isTrue);
+        expect(result.errorOrNull!.code, IntentsFailureCodes.channelError);
         expect(
-          (surfaced as PlatformException).message,
+          result.errorOrNull!.message,
           'Unable to establish connection on channel.',
         );
 
@@ -425,12 +420,14 @@ void main() {
           },
         );
 
-        await port.recordSentMessage(
+        final result = await port.recordSentMessage(
           conversationIdentifier: 'conv-9',
           conversationName: 'Mom',
           conversationImageFilePath: '/tmp/mom.png',
           serviceName: 'WhatsApp',
+          context: ZfaContext.root(),
         );
+        expect(result.isOk, isTrue);
 
         expect(received, hasLength(1));
         final media = (received! as List)[0] as SharedMedia;
@@ -467,36 +464,30 @@ void main() {
           };
         },
       );
-      Object? surfaced;
-      try {
-        await port.recordSentMessage(
-          conversationIdentifier: 'c',
-          conversationName: 'n',
-        );
-      } catch (error) {
-        surfaced = error;
-      }
-      expect(surfaced, isA<PlatformException>());
-      final exception = surfaced! as PlatformException;
-      expect(exception.code, 'NATIVE_ERR');
-      expect(exception.message, 'Error: decoding SharedMedia');
-      expect(exception.details, 'boom');
+      final errorReply = await port.recordSentMessage(
+        conversationIdentifier: 'c',
+        conversationName: 'n',
+        context: ZfaContext.root(),
+      );
+      expect(errorReply.isErr, isTrue);
+      expect(errorReply.errorOrNull!.code, 'NATIVE_ERR');
+      expect(
+        errorReply.errorOrNull!.message,
+        contains('Error: decoding SharedMedia'),
+      );
+      expect(errorReply.errorOrNull!.message, contains('boom'));
 
       binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
         channel,
         (message) async => null,
       );
-      Object? surfacedNull;
-      try {
-        await port.recordSentMessage(
-          conversationIdentifier: 'c',
-          conversationName: 'n',
-        );
-      } catch (error) {
-        surfacedNull = error;
-      }
-      expect(surfacedNull, isA<PlatformException>());
-      expect((surfacedNull! as PlatformException).code, 'channel-error');
+      final nullReply = await port.recordSentMessage(
+        conversationIdentifier: 'c',
+        conversationName: 'n',
+        context: ZfaContext.root(),
+      );
+      expect(nullReply.isErr, isTrue);
+      expect(nullReply.errorOrNull!.code, IntentsFailureCodes.channelError);
 
       binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
         channel,
@@ -523,7 +514,10 @@ void main() {
           return <Object?, Object?>{'result': null};
         },
       );
-      await port.resetInitialSharedMedia();
+      expect(
+        (await port.resetInitialSharedMedia(ZfaContext.root())).isOk,
+        isTrue,
+      );
       expect(received, isNull);
 
       binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
@@ -538,15 +532,10 @@ void main() {
           };
         },
       );
-      Object? surfaced;
-      try {
-        await port.resetInitialSharedMedia();
-      } catch (error) {
-        surfaced = error;
-      }
-      expect(surfaced, isA<PlatformException>());
-      expect((surfaced! as PlatformException).code, 'E1');
-      expect((surfaced as PlatformException).message, 'm1');
+      final errorReply = await port.resetInitialSharedMedia(ZfaContext.root());
+      expect(errorReply.isErr, isTrue);
+      expect(errorReply.errorOrNull!.code, 'E1');
+      expect(errorReply.errorOrNull!.message, 'm1');
 
       binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
         channel,
@@ -669,6 +658,93 @@ void main() {
 
       await module.stop();
       expect(module.isStarted, isFalse);
+    });
+  });
+
+  group('Typed platform seam (zuraffa_core#362)', () {
+    test('U43: a wire payload the codec rejects is a typed boundary failure, '
+        'never a raw TypeError', () async {
+      final binding = TestDefaultBinaryMessengerBinding.instance;
+      final port = MethodChannelShareIntentPort();
+      const channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.ZuraffaIntentsApi.getInitialSharedMedia',
+        ShareIntentsApiCodec(),
+      );
+
+      // The attachments slot is a String where the codec casts a List: the
+      // decoder throws a TypeError inside the guarded call.
+      binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+        channel,
+        (message) async => <Object?, Object?>{
+          'result': <Object?, Object?>{'attachments': 'not-a-list'},
+        },
+      );
+
+      final result = await port.getInitialSharedMedia(ZfaContext.root());
+      expect(result.isErr, isTrue);
+      expect(result.errorOrNull, isA<AppFailure>());
+      expect(result.errorOrNull!.code, IntentsFailureCodes.malformedPayload);
+
+      binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+        channel,
+        null,
+      );
+    });
+
+    test('U44: the platform is a token-verified registry slot with a '
+        'resettable lifecycle', () async {
+      final replacement = MethodChannelZuraffaIntentsPlatform(supported: false);
+      ZuraffaIntentsPlatform.instance = replacement;
+      expect(identical(ZuraffaIntentsPlatform.instance, replacement), isTrue);
+      expect(ZuraffaIntentsPlatform.instance.isSupported, isFalse);
+
+      await ZuraffaIntentsPlatform.reset();
+      expect(identical(ZuraffaIntentsPlatform.instance, replacement), isFalse);
+      expect(ZuraffaIntentsPlatform.instance.isSupported, isTrue);
+
+      await ZuraffaIntentsPlatform.reset();
+    });
+
+    test('U45: assigning a platform that did not pass the constructor is '
+        'rejected by the token check', () {
+      expect(
+        () => ZuraffaIntentsPlatform.instance = _ImpostorPlatform(),
+        throwsA(isA<AssertionError>()),
+      );
+    });
+
+    test('U46: a missing plugin and a malformed wire reply keep the typed '
+        'taxonomy', () async {
+      final binding = TestDefaultBinaryMessengerBinding.instance;
+      final port = MethodChannelShareIntentPort();
+      const channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.ZuraffaIntentsApi.getInitialSharedMedia',
+        ShareIntentsApiCodec(),
+      );
+
+      binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+        channel,
+        (message) async => throw MissingPluginException('no implementation'),
+      );
+      final missing = await port.getInitialSharedMedia(ZfaContext.root());
+      expect(missing.isErr, isTrue);
+      expect(
+        missing.errorOrNull!.code,
+        IntentsFailureCodes.unsupportedPlatform,
+      );
+
+      binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+        channel,
+        (message) async => throw const FormatException('bad wire'),
+      );
+      final malformed = await port.getInitialSharedMedia(ZfaContext.root());
+      expect(malformed.isErr, isTrue);
+      expect(malformed.errorOrNull!.code, IntentsFailureCodes.malformedPayload);
+
+      binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+        channel,
+        null,
+      );
     });
   });
 
@@ -994,4 +1070,11 @@ void main() {
       },
     );
   });
+}
+
+/// A platform-shaped class that never went through the package token.
+final class _ImpostorPlatform implements ZuraffaIntentsPlatform {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('the impostor must never be called');
 }

@@ -1,0 +1,27 @@
+# mutation-sweep-backlog.txt — the sources the 100% mutation gate does not grade yet
+#
+# The adoption model is WIDENING, not baseline: a file enters
+# `mutation-scope.xml` only when its sweep is clean at 100%. This file is the
+# declared to-do list of everything else, so every hand-written source is either
+# swept or declared here, never silently neither.
+#
+# Format: `<path> <mutant count>` (the count from
+#   dart run mutation_test -d mutation-scope.xml
+# on the full scope). To promote a row: sweep the file, kill every survivor with
+# a real asserting test, move the row into mutation-scope.xml in the same PR.
+#
+# The counts are a snapshot, not a contract: the census moves with the code.
+
+lib/src/application/intents_use_cases.dart 5
+lib/src/application/share_deep_link_ingress.dart 21
+lib/src/data/intents/in_memory_share_intent_adapter.dart 5
+lib/src/data/outbound/in_memory_share_sender_adapter.dart 3
+lib/src/domain/intents/intents_port.dart 4
+lib/src/mock/mock_intents_port.dart 21
+lib/src/mock/share_fixtures.dart 32
+lib/src/module/intents_module.dart 9
+lib/src/platform/method_channel/method_channel_share_intent_port.dart 11
+lib/src/platform/share_plus/share_plus_share_sender_port.dart 2
+lib/src/platform/wire/share_intents_wire.dart 16
+lib/src/platform/zuraffa_intents_platform.dart 49
+lib/src/projection/share_ui_projection.dart 23

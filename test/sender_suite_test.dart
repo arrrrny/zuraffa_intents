@@ -28,6 +28,9 @@ class ScriptedShareSenderPort implements ShareSenderPort {
   /// The result every scripted send resolves to.
   ShareSendResult result = ShareSendResult.success;
 
+  /// When non-null, the send throws it instead of resolving.
+  Object? error;
+
   @override
   Future<ShareSendResult> shareText({
     required String text,
@@ -39,6 +42,8 @@ class ScriptedShareSenderPort implements ShareSenderPort {
       'subject': subject,
       'anchor': anchor,
     });
+    final scripted = error;
+    if (scripted != null) throw scripted;
     return result;
   }
 
@@ -196,11 +201,18 @@ void main() {
 
       expect(service.senderPort, isA<InMemoryShareSenderAdapter>());
 
-      final textResult = await service.shareText(text: 'hello');
-      final filesResult = await service.shareFiles(files: ['/tmp/a.png']);
+      final context = ZfaContext.root();
+      final textResult = await service.shareText(
+        text: 'hello',
+        context: context,
+      );
+      final filesResult = await service.shareFiles(
+        files: ['/tmp/a.png'],
+        context: context,
+      );
 
-      expect(textResult, ShareSendResult.success);
-      expect(filesResult, ShareSendResult.success);
+      expect(textResult.valueOrNull, ShareSendResult.success);
+      expect(filesResult.valueOrNull, ShareSendResult.success);
       final records =
           (service.senderPort as InMemoryShareSenderAdapter).records;
       expect(records, hasLength(2));
@@ -208,24 +220,29 @@ void main() {
       expect(records.last.files, ['/tmp/a.png']);
     });
 
-    test('S8: an injected sender port receives the send verbatim and its '
-        'result is returned unchanged', () async {
+    test('S8: an injected sender port receives the send verbatim and a '
+        'resolved failure is the Err path', () async {
       final port = ScriptedShareSenderPort();
       final service = ShareIntentService(senderPort: port);
 
       port.result = ShareSendResult.failure;
+      final context = ZfaContext.root();
       final failure = await service.shareText(
         text: 'link',
         subject: 'subject',
         anchor: _anchor,
+        context: context,
       );
       final filesFailure = await service.shareFiles(
         files: ['/tmp/a.png'],
         mimeHints: const {'/tmp/a.png': 'image/png'},
+        context: context,
       );
 
-      expect(failure, ShareSendResult.failure);
-      expect(filesFailure, ShareSendResult.failure);
+      expect(failure.isErr, isTrue);
+      expect(failure.errorOrNull?.code, IntentsFailureCodes.channelError);
+      expect(filesFailure.isErr, isTrue);
+      expect(filesFailure.errorOrNull?.code, IntentsFailureCodes.channelError);
       expect(port.recordedTextArgs.single['text'], 'link');
       expect(port.recordedTextArgs.single['subject'], 'subject');
       expect(port.recordedTextArgs.single['anchor'], _anchor);
@@ -255,6 +272,40 @@ void main() {
       await module.stop();
       await module.stop();
       expect(module.isStarted, isFalse);
+    });
+  });
+
+  group('ShareIntentService typed send boundary (zuraffa_core#362)', () {
+    test('S18: a throwing sender becomes a typed Err, never a thrown '
+        'exception', () async {
+      final port = ScriptedShareSenderPort()
+        ..error = PlatformException(code: 'channel-error', message: 'gone');
+      final service = ShareIntentService(senderPort: port);
+
+      final result = await service.shareText(
+        text: 'x',
+        context: ZfaContext.root(),
+      );
+
+      expect(result.isErr, isTrue);
+      expect(result.errorOrNull, isA<AppFailure>());
+      expect(port.recordedTextArgs, hasLength(1));
+    });
+
+    test('S19: a cancelled context never reaches the sender', () async {
+      final port = ScriptedShareSenderPort();
+      final service = ShareIntentService(senderPort: port);
+      final context = ZfaContext.root();
+      context.cancellation.cancel('user left');
+
+      final result = await service.shareFiles(
+        files: ['/tmp/a.png'],
+        context: context,
+      );
+
+      expect(result.isErr, isTrue);
+      expect(result.errorOrNull!.message, contains('user left'));
+      expect(port.recordedFilesArgs, isEmpty);
     });
   });
 

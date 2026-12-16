@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:zuraffa_core/runtime.dart';
 
 import 'data/intents/in_memory_share_intent_adapter.dart';
 import 'data/outbound/in_memory_share_sender_adapter.dart';
@@ -21,14 +22,21 @@ export 'platform/wire/share_intents_wire.dart';
 /// over the registered [ShareIntentPort] — plus the outbound send seam
 /// ([shareText]/[shareFiles]) over the registered [ShareSenderPort].
 ///
+/// Every method is a typed boundary: it takes the caller's [ZfaContext]
+/// and answers a kernel [Result] instead of throwing, so a cancelled or
+/// expired context and a platform error are values the caller switches on
+/// (zuraffa_core#362). The outbound calls run under [ZfaPlatformCallGuard]
+/// here; the inbound driver guards its own channel calls.
+///
 /// ```dart
 /// final intents = ShareIntentService.platform();
-/// final boot = await intents.getInitialSharedMedia();
-/// if (boot != null) await intents.resetInitialSharedMedia();
+/// final boot = await intents.getInitialSharedMedia(context);
+/// if (boot.valueOrNull != null) await intents.resetInitialSharedMedia(context);
 /// intents.sharedMediaStream.listen(handleShare);
 /// final sent = await intents.shareText(
 ///     text: 'go.zuzu.dev/scan/abc',
-///     subject: 'Scan result');
+///     subject: 'Scan result',
+///     context: context);
 /// ```
 class ShareIntentService {
   /// The port this facade delegates to (the
@@ -58,29 +66,38 @@ class ShareIntentService {
         senderPort: SharePlusShareSenderPort(),
       );
 
+  /// The guarded invocation seam the outbound calls run under.
+  static const ZfaPlatformCallGuard _guard = ZfaPlatformCallGuard();
+
   /// Returns the initially stored shared media for single time use on
   /// app boot.
-  Future<SharedMedia?> getInitialSharedMedia() => port.getInitialSharedMedia();
+  Future<Result<SharedMedia?, AppFailure>> getInitialSharedMedia(
+    ZfaContext context,
+  ) => port.getInitialSharedMedia(context);
 
   /// Records a sent message so the share menu can suggest
   /// recipients/conversations to share to.
-  Future<void> recordSentMessage({
+  Future<Result<void, AppFailure>> recordSentMessage({
     required String conversationIdentifier,
     required String conversationName,
     String? conversationImageFilePath,
     String? serviceName,
+    required ZfaContext context,
   }) {
     return port.recordSentMessage(
       conversationIdentifier: conversationIdentifier,
       conversationName: conversationName,
       conversationImageFilePath: conversationImageFilePath,
       serviceName: serviceName,
+      context: context,
     );
   }
 
   /// Resets the initial shared media to null to prevent duplicate
   /// handling.
-  Future<void> resetInitialSharedMedia() => port.resetInitialSharedMedia();
+  Future<Result<void, AppFailure>> resetInitialSharedMedia(
+    ZfaContext context,
+  ) => port.resetInitialSharedMedia(context);
 
   /// Stream that can be listened to for shared media when the app is
   /// already running — the port's stream instance, re-exposed
@@ -88,31 +105,49 @@ class ShareIntentService {
   Stream<SharedMedia> get sharedMediaStream => port.sharedMediaStream;
 
   /// Presents the native share surface for [text] — the outbound seam
-  /// over the registered [ShareSenderPort]. Success says the surface was
-  /// presented; failure is the one error path (the send contract
-  /// resolves instead of throwing).
-  Future<ShareSendResult> shareText({
+  /// over the registered [ShareSenderPort]. The port's outcome is the
+  /// value (`ShareSendResult.success` says the surface was presented);
+  /// a thrown channel error and a resolved
+  /// [ShareSendResult.failure] are both the [Err] path
+  /// ([requireSharePresented]).
+  Future<Result<ShareSendResult, AppFailure>> shareText({
     required String text,
     String? subject,
     Rect? anchor,
+    required ZfaContext context,
   }) {
-    return senderPort.shareText(text: text, subject: subject, anchor: anchor);
+    return _guard
+        .run(
+          () => senderPort.shareText(
+            text: text,
+            subject: subject,
+            anchor: anchor,
+          ),
+          context: context,
+        )
+        .then(requireSharePresented);
   }
 
   /// Presents the native share surface for [files] — the outbound seam
-  /// over the registered [ShareSenderPort], with the same one-error-path
-  /// outcome as [shareText].
-  Future<ShareSendResult> shareFiles({
+  /// over the registered [ShareSenderPort], with the same typed outcome
+  /// as [shareText].
+  Future<Result<ShareSendResult, AppFailure>> shareFiles({
     required List<String> files,
     String? subject,
     Map<String, String>? mimeHints,
     Rect? anchor,
+    required ZfaContext context,
   }) {
-    return senderPort.shareFiles(
-      files: files,
-      subject: subject,
-      mimeHints: mimeHints,
-      anchor: anchor,
-    );
+    return _guard
+        .run(
+          () => senderPort.shareFiles(
+            files: files,
+            subject: subject,
+            mimeHints: mimeHints,
+            anchor: anchor,
+          ),
+          context: context,
+        )
+        .then(requireSharePresented);
   }
 }

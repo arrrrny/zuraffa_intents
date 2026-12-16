@@ -4,7 +4,9 @@ library;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_intents/src/domain/entities/shared_media/shared_media.dart';
+import 'package:zuraffa_intents/src/domain/intents/intents_port.dart';
 import 'package:zuraffa_intents/src/platform/wire/share_intents_wire.dart';
 import 'package:zuraffa_intents/tdd/002-publishable-plugin/u5_subject.dart'
     as subject;
@@ -34,15 +36,18 @@ void main() {
             ),
           },
         );
-        final result = await port.getInitialSharedMedia();
-        expect(result!.content, 'boot share');
+        final result = await port.getInitialSharedMedia(ZfaContext.root());
+        expect(result.valueOrNull!.content, 'boot share');
 
         // {result: null} is a legit null answer.
         binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
           channel,
           (message) async => <Object?, Object?>{'result': null},
         );
-        expect(await port.getInitialSharedMedia(), isNull);
+        expect(
+          (await port.getInitialSharedMedia(ZfaContext.root())).valueOrNull,
+          isNull,
+        );
 
         // {error: {code, message, details}} surfaces verbatim.
         binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
@@ -55,31 +60,20 @@ void main() {
             },
           },
         );
-        await expectLater(
-          port.getInitialSharedMedia(),
-          throwsA(
-            isA<PlatformException>()
-                .having((e) => e.code, 'code', 'NATIVE_ERR')
-                .having((e) => e.message, 'message', 'donating failed')
-                .having((e) => e.details, 'details', 'details-payload'),
-          ),
-        );
+        final failed = await port.getInitialSharedMedia(ZfaContext.root());
+        expect(failed.isErr, isTrue);
+        expect(failed.errorOrNull!.code, 'NATIVE_ERR');
+        expect(failed.errorOrNull!.message, contains('donating failed'));
+        expect(failed.errorOrNull!.message, contains('details-payload'));
 
         // A null reply (channel missing) is the canonical channel-error.
         binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
           channel,
           null,
         );
-        await expectLater(
-          port.getInitialSharedMedia(),
-          throwsA(
-            isA<PlatformException>().having(
-              (e) => e.code,
-              'code',
-              'channel-error',
-            ),
-          ),
-        );
+        final missing = await port.getInitialSharedMedia(ZfaContext.root());
+        expect(missing.isErr, isTrue);
+        expect(missing.errorOrNull!.code, IntentsFailureCodes.channelError);
       },
     );
   });

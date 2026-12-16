@@ -12,6 +12,7 @@
 // ignore_for_file: non_constant_identifier_names
 library;
 
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_intents/src/domain/entities/shared_media/shared_media.dart';
 import 'package:zuraffa_intents/src/share_intent_service.dart';
 
@@ -19,28 +20,34 @@ import 'package:zuraffa_intents/src/share_intent_service.dart';
 ShareIntentService subject_u9() =>
     ShareIntentService(port: InMemoryShareIntentAdapter());
 
-/// A port whose every operation throws [error] — the verbatim probe.
-ShareIntentPort throwingPort(Object error) => _ThrowingPort(error);
+/// A port whose every operation answers [failure] — the verbatim probe.
+ShareIntentPort failingPort(AppFailure failure) => _FailingPort(failure);
 
-class _ThrowingPort implements ShareIntentPort {
-  _ThrowingPort(this.error);
+class _FailingPort implements ShareIntentPort {
+  _FailingPort(this.failure);
 
-  final Object error;
-
-  @override
-  Future<SharedMedia?> getInitialSharedMedia() => Future.error(error);
+  final AppFailure failure;
 
   @override
-  Future<void> recordSentMessage({
+  Future<Result<SharedMedia?, AppFailure>> getInitialSharedMedia(
+    ZfaContext context,
+  ) async => Err<SharedMedia?, AppFailure>(failure);
+
+  @override
+  Future<Result<void, AppFailure>> recordSentMessage({
     required String conversationIdentifier,
     required String conversationName,
     String? conversationImageFilePath,
     String? serviceName,
-  }) => Future.error(error);
+    required ZfaContext context,
+  }) async => Err<void, AppFailure>(failure);
 
   @override
-  Future<void> resetInitialSharedMedia() => Future.error(error);
+  Future<Result<void, AppFailure>> resetInitialSharedMedia(
+    ZfaContext context,
+  ) async => Err<void, AppFailure>(failure);
 
   @override
-  Stream<SharedMedia> get sharedMediaStream => throw error;
+  Stream<SharedMedia> get sharedMediaStream =>
+      Stream<SharedMedia>.error(failure);
 }

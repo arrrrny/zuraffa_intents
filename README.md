@@ -50,12 +50,14 @@ dependencies:
 import 'package:zuraffa_intents/zuraffa_intents.dart';
 
 final intents = ShareIntentService.platform();
+final context = ZfaContext.root();
 
 // 1. Boot-time initial share (repeatable reads; reset when consumed).
-final boot = await intents.getInitialSharedMedia();
-if (boot != null) {
-  handle(boot);
-  await intents.resetInitialSharedMedia();
+//    Every call answers a Result<T, AppFailure> instead of throwing.
+final boot = await intents.getInitialSharedMedia(context);
+if (boot.valueOrNull != null) {
+  handle(boot.valueOrNull!);
+  await intents.resetInitialSharedMedia(context);
 }
 
 // 2. Live shares while the app runs.
@@ -67,24 +69,27 @@ await intents.recordSentMessage(
   conversationName: 'Mom',
   conversationImageFilePath: '/tmp/mom.png',
   serviceName: 'WhatsApp',
+  context: context,
 );
 ```
 
-Or through the composition root (binds the platform driver as the default
-`ShareIntentPort`, both lazy singletons):
+Or through the v8 composition root, which binds the ports as a module and
+exposes the typed use cases:
 
 ```dart
-final getIt = GetIt.instance;
-registerShareIntentDependencies(getIt);
-final intents = getIt<ShareIntentService>();
+final module = IntentsModule();
+final started = await module.start(ZfaContext.root());
+final useCases = module.useCases!;
+final boot = await useCases.readInitialShare(ZfaContext.root());
 ```
 
 To route platform channels over a custom `BinaryMessenger` (tests,
 background isolates):
 
 ```dart
-registerShareIntentDependencies(getIt, binaryMessenger: myMessenger);
-final intents = getIt<ShareIntentService>();
+final intents = ShareIntentService.platform(
+  binaryMessenger: myMessenger,
+);
 ```
 
 `ShareIntentService()` (direct construction) keeps binding the pure-Dart
@@ -101,6 +106,7 @@ platform, rejected arguments: a send never throws).
 
 ```dart
 final intents = ShareIntentService.platform();
+final context = ZfaContext.root();
 
 // Text with an optional subject; `anchor` is the iPad popover rect
 // (the macOS picker anchors to it too; other devices ignore it).
@@ -108,6 +114,7 @@ await intents.shareText(
   text: 'go.zuzu.dev/scan/abc',
   subject: 'Scan result',
   anchor: senderRect,
+  context: context,
 );
 
 // Files with optional per-path MIME hints (the platform infers one
@@ -115,6 +122,7 @@ await intents.shareText(
 await intents.shareFiles(
   files: ['/tmp/qr.png', '/tmp/receipt.pdf'],
   mimeHints: {'/tmp/receipt.pdf': 'application/pdf'},
+  context: context,
 );
 ```
 
@@ -180,13 +188,13 @@ await module.stop();
 
 | zikzak_share_handler | zuraffa_intents |
 | -------------------- | --------------- |
-| `ShareHandler.instance.getInitialSharedMedia()` | `ShareIntentService.platform().getInitialSharedMedia()` |
+| `ShareHandler.instance.getInitialSharedMedia()` | `ShareIntentService.platform().getInitialSharedMedia(context)` |
 | `ShareHandler.instance.sharedMediaStream` | `ShareIntentService.platform().sharedMediaStream` |
-| `ShareHandler.instance.recordSentMessage(...)` | same named arguments, same mapping |
-| `ShareHandler.instance.resetInitialSharedMedia()` | same |
+| `ShareHandler.instance.recordSentMessage(...)` | same named arguments, same mapping, plus `context` |
+| `ShareHandler.instance.resetInitialSharedMedia()` | `ShareIntentService.platform().resetInitialSharedMedia(context)` |
 | `SharedMedia` / `SharedAttachment` / `SharedAttachmentType` | same names, same nine-field shape — now immutable zorphy entities with JSON round-trips |
 | federated packages (`…_android`, `…_ios`, …) | not needed — one package, six platforms |
-| `platform_interface` instance swap | `ShareIntentPort` binding in the GetIt composition root (or inject a port) |
+| `platform_interface` instance swap | `ShareIntentPort` binding in the v8 `IntentsModule` / `ZuraffaIntentsPlatform` registry (or inject a port) |
 
 The wire contract (pigeon `ZuraffaIntentsApi` channels, type-tagged codec,
 `…/sharedMediaStream` event channel) is rebranded but shape-identical to the

@@ -12,6 +12,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_intents/tdd/001-intents-port/u7_subject.dart'
     as subject;
 
@@ -21,16 +22,19 @@ void main() {
       'U7 — `recordSentMessage` MUST preserve the plugin\'s argument',
       () async {
         final port = subject.subject_u7();
+        final context = ZfaContext.root();
 
         await port.recordSentMessage(
           conversationIdentifier: 'conv-9',
           conversationName: 'Mom',
           conversationImageFilePath: '/tmp/mom.png',
           serviceName: 'iMessage',
+          context: context,
         );
         await port.recordSentMessage(
           conversationIdentifier: 'conv-10',
           conversationName: 'Dad',
+          context: context,
         );
 
         final records = port.sentMessageRecords;

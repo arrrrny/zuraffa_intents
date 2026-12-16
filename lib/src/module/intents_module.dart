@@ -13,12 +13,14 @@ import '../platform/zuraffa_intents_platform.dart';
 /// dependency.
 final class IntentsModule extends ZfaModule {
   IntentsModule({IntentsPort? port})
-    : _port = port ?? MethodChannelZuraffaIntentsPlatform();
+    : _port = port ?? MethodChannelZuraffaIntentsPlatform(),
+      _ownsPort = port == null;
 
   /// The stable module id the bootstrap orders by.
   static const String moduleId = 'zuraffa_intents';
 
-  final IntentsPort _port;
+  IntentsPort _port;
+  final bool _ownsPort;
   IntentsUseCases? _useCases;
   bool _started = false;
 
@@ -76,9 +78,15 @@ final class IntentsModule extends ZfaModule {
     _started = false;
     _useCases = null;
     final port = _port;
-    if (port is ZuraffaIntentsPlatform &&
+    // Only a port the module minted is released through the registry: an
+    // injected port belongs to its caller. `reset()` disposes the port it
+    // forgets, so a restart mints a fresh one instead of re-registering a
+    // disposed object.
+    if (_ownsPort &&
+        port is ZuraffaIntentsPlatform &&
         identical(ZuraffaIntentsPlatform.instance, port)) {
-      ZuraffaIntentsPlatform.reset();
+      await ZuraffaIntentsPlatform.reset();
+      _port = MethodChannelZuraffaIntentsPlatform();
     }
   }
 }

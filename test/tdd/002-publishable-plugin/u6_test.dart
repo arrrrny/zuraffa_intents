@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zuraffa_core/runtime.dart';
 import 'package:zuraffa_intents/src/domain/entities/shared_media/shared_media.dart';
 import 'package:zuraffa_intents/src/platform/wire/share_intents_wire.dart';
 import 'package:zuraffa_intents/tdd/002-publishable-plugin/u6_subject.dart'
@@ -31,12 +32,14 @@ void main() {
           },
         );
 
-        await port.recordSentMessage(
+        final sent = await port.recordSentMessage(
           conversationIdentifier: 'conv-9',
           conversationName: 'Mom',
           conversationImageFilePath: '/tmp/mom.png',
           serviceName: 'iMessage',
+          context: ZfaContext.root(),
         );
+        expect(sent.isOk, isTrue);
 
         // The payload is the single-element [SharedMedia] envelope with the
         // plugin's argument mapping into the carrier.
@@ -63,15 +66,13 @@ void main() {
             },
           },
         );
-        await expectLater(
-          port.recordSentMessage(
-            conversationIdentifier: 'c',
-            conversationName: 'n',
-          ),
-          throwsA(
-            isA<PlatformException>().having((e) => e.code, 'code', 'SEND_ERR'),
-          ),
+        final failed = await port.recordSentMessage(
+          conversationIdentifier: 'c',
+          conversationName: 'n',
+          context: ZfaContext.root(),
         );
+        expect(failed.isErr, isTrue);
+        expect(failed.errorOrNull!.code, 'SEND_ERR');
       },
     );
   });

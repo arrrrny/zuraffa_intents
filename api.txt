@@ -1,0 +1,702 @@
+environment:
+  flutter: >=3.44.0
+  sdk: ^3.13.1
+package:zuraffa_intents/zuraffa_intents.dart:
+  kGetInitialSharedMediaChannel (static const getter: String = 'dev.flutter.pigeon.ZuraffaIntentsApi.getInitialSharedMedia')
+  kRecordSentMessageChannel (static const getter: String = 'dev.flutter.pigeon.ZuraffaIntentsApi.recordSentMessage')
+  kResetInitialSharedMediaChannel (static const getter: String = 'dev.flutter.pigeon.ZuraffaIntentsApi.resetInitialSharedMedia')
+  kSharedAttachmentTag (static const getter: int = 128)
+  kSharedMediaLegacyTag (static const getter: int = 130)
+  kSharedMediaStreamChannel (static const getter: String = 'dev.zuraffa.zuraffa_intents/sharedMediaStream')
+  kSharedMediaTag (static const getter: int = 129)
+  decodeSharedMedia (function: SharedMedia Function(Object?, {bool Function()? isAppleLikeUriPath}))
+  defaultIsAppleLikeUriPath (function: bool Function())
+  defaultShareDeepLinkResolver (function: Uri? Function(SharedMedia))
+  requireSharePresented (function: Result<ShareSendResult, AppFailure> Function(Result<ShareSendResult, AppFailure>))
+  sharedAttachmentWireMap (function: Map<Object?, Object?> Function(SharedAttachment))
+  sharedMediaWireMap (function: Map<Object?, Object?> Function(SharedMedia))
+  $ReceiveInitialShareCommand (class extends Object implements $ShareCommand, abstract):
+    new (constructor: $ReceiveInitialShareCommand Function())
+  $RecordSentMessageCommand (class extends Object implements $ShareCommand, abstract):
+    new (constructor: $RecordSentMessageCommand Function())
+    conversationIdentifier (getter: String)
+    conversationImageFilePath (getter: String?)
+    conversationName (getter: String)
+    serviceName (getter: String?)
+  $ResetInitialShareCommand (class extends Object implements $ShareCommand, abstract):
+    new (constructor: $ResetInitialShareCommand Function())
+  $ShareCommand (class extends Object, abstract):
+    new (constructor: $ShareCommand Function())
+    commandId (getter: String)
+  $ShareFilesCommand (class extends Object implements $ShareCommand, abstract):
+    new (constructor: $ShareFilesCommand Function())
+    files (getter: List<String>)
+    mimeHints (getter: Map<String, String>)
+    subject (getter: String?)
+  $ShareTextCommand (class extends Object implements $ShareCommand, abstract):
+    new (constructor: $ShareTextCommand Function())
+    subject (getter: String?)
+    text (getter: String)
+  $SharedAttachment (class extends Object, abstract):
+    new (constructor: $SharedAttachment Function())
+    path (getter: String)
+    type (getter: SharedAttachmentType)
+  $SharedMedia (class extends Object, abstract):
+    new (constructor: $SharedMedia Function())
+    attachments (getter: List<SharedAttachment>?)
+    content (getter: String?)
+    conversationIdentifier (getter: String?)
+    imageFilePath (getter: String?)
+    recipientIdentifiers (getter: List<String?>?)
+    senderIdentifier (getter: String?)
+    serviceName (getter: String?)
+    speakableGroupName (getter: String?)
+    subject (getter: String?)
+  $WatchSharesCommand (class extends Object implements $ShareCommand, abstract):
+    new (constructor: $WatchSharesCommand Function())
+  InMemoryShareIntentAdapter (class extends Object implements ShareIntentPort):
+    new (constructor: InMemoryShareIntentAdapter Function())
+    sentMessageRecords (getter: List<SharedMedia>)
+    sharedMediaStream (getter: Stream<SharedMedia>)
+    emit (method: void Function(SharedMedia))
+    getInitialSharedMedia (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
+    recordSentMessage (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
+    resetInitialSharedMedia (method: Future<Result<void, AppFailure>> Function(ZfaContext))
+    storeInitial (method: void Function(SharedMedia?))
+  InMemoryShareSenderAdapter (class extends Object implements ShareSenderPort):
+    new (constructor: InMemoryShareSenderAdapter Function())
+    records (getter: List<ShareSendRecord>)
+    shareFiles (method: Future<ShareSendResult> Function({Rect? anchor, required List<String> files, Map<String, String>? mimeHints, String? subject}))
+    shareText (method: Future<ShareSendResult> Function({Rect? anchor, String? subject, required String text}))
+  IntentsFailure (class extends Object, abstract, final):
+    channelError (static method: AppFailure Function(String, {String? code}))
+    malformedPayload (static method: AppFailure Function(String, {String path = '/'}))
+    unsupportedPlatform (static method: AppFailure Function([String?]))
+  IntentsFailureCodes (class extends Object, abstract, final):
+    channelError (static const getter: String = 'intents.channel_error')
+    malformedPayload (static const getter: String = 'intents.malformed_payload')
+    unsupportedPlatform (static const getter: String = 'intents.unsupported_platform')
+  IntentsModule (class extends ZfaModule, final):
+    moduleId (static const getter: String = 'zuraffa_intents')
+    new (constructor: IntentsModule Function({IntentsPort? port}))
+    dependsOn (getter: Set<String>)
+    id (getter: String)
+    isStarted (getter: bool)
+    port (getter: IntentsPort)
+    useCases (getter: IntentsUseCases?)
+    configure (method: void Function(ZfaBootstrapBuilder))
+    registerDescriptors (method: void Function(ZfaTypeRegistry))
+    start (method: Future<Result<void, AppFailure>> Function(ZfaContext))
+    stop (method: Future<void> Function())
+  IntentsPort (class extends Object, abstract, interface):
+    isSupported (getter: bool)
+    getInitialSharedMedia (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
+    recordSentMessage (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
+    resetInitialSharedMedia (method: Future<Result<void, AppFailure>> Function(ZfaContext))
+    shareFiles (method: Future<Result<ShareSendResult, AppFailure>> Function({Rect? anchor, required ZfaContext context, required List<String> files, Map<String, String>? mimeHints, String? subject}))
+    shareText (method: Future<Result<ShareSendResult, AppFailure>> Function({Rect? anchor, required ZfaContext context, String? subject, required String text}))
+    watchSharedMedia (method: Stream<SharedMedia> Function(ZfaContext))
+  IntentsUseCases (class extends Object, final):
+    new (constructor: IntentsUseCases Function(IntentsPort))
+    gateway (getter: ShareCommandGateway)
+    port (getter: IntentsPort)
+    readInitialShare (getter: ReadInitialShareUseCase)
+    recordSentMessage (getter: RecordSentMessageUseCase)
+    resetInitialShare (getter: ResetInitialShareUseCase)
+    sendFiles (getter: SendFilesUseCase)
+    sendText (getter: SendTextUseCase)
+    watchShares (getter: WatchSharesUseCase)
+  MethodChannelShareIntentPort (class extends Object implements ShareIntentPort):
+    new (constructor: MethodChannelShareIntentPort Function({BinaryMessenger? binaryMessenger, bool Function()? isAppleLikeUriPath}))
+    binaryMessenger (getter: BinaryMessenger?)
+    isAppleLikeUriPath (getter: bool Function()?)
+    sharedMediaStream (getter: Stream<SharedMedia>)
+    getInitialSharedMedia (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
+    recordSentMessage (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
+    resetInitialSharedMedia (method: Future<Result<void, AppFailure>> Function(ZfaContext))
+  MethodChannelZuraffaIntentsPlatform (class extends ZuraffaIntentsPlatform, final):
+    new (constructor: MethodChannelZuraffaIntentsPlatform Function({BinaryMessenger? binaryMessenger, ShareIntentPort? inbound, bool Function()? isAppleLikeUriPath, ShareSenderPort? outbound, bool? supported}))
+    isSupported (getter: bool)
+    dispose (method: Future<void> Function())
+    getInitialSharedMedia (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
+    recordSentMessage (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
+    resetInitialSharedMedia (method: Future<Result<void, AppFailure>> Function(ZfaContext))
+    shareFiles (method: Future<Result<ShareSendResult, AppFailure>> Function({Rect? anchor, required ZfaContext context, required List<String> files, Map<String, String>? mimeHints, String? subject}))
+    shareText (method: Future<Result<ShareSendResult, AppFailure>> Function({Rect? anchor, required ZfaContext context, String? subject, required String text}))
+    watchSharedMedia (method: Stream<SharedMedia> Function(ZfaContext))
+  ReadInitialShareUseCase (class extends Object, final):
+    new (const constructor: ReadInitialShareUseCase Function(IntentsPort))
+    call (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
+  ReceiveInitialShareCommand (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, ShareCommand, final):
+    commandIdPointer (static const getter: String = '/commandId')
+    descriptor (static const getter: ZorphyIntentDescriptor<ReceiveInitialShareCommand>)
+    lenses (static const getter: ReceiveInitialShareCommandLenses = ReceiveInitialShareCommandLenses())
+    fromWire (static method: ZorphyBoundaryResult<ReceiveInitialShareCommand> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ReceiveInitialShareCommand, Object?>? Function(String))
+    new (constructor: ReceiveInitialShareCommand Function({required String commandId}))
+    commandId (getter: String)
+    copyWith (getter: ReceiveInitialShareCommandCopyWith)
+    hashCode (getter: int)
+    intentName (getter: String)
+    replaySafe (getter: bool)
+    == (method: bool Function(Object))
+    intentDigest (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ReceiveInitialShareCommandCopyWith (class extends Object, abstract, interface):
+    call (method: ReceiveInitialShareCommand Function({String? commandId}))
+  ReceiveInitialShareCommandLenses (class extends Object, final):
+    new (const constructor: ReceiveInitialShareCommandLenses Function())
+    commandId (getter: ZorphyLens<ReceiveInitialShareCommand, String>)
+  ReceiveInitialShareCommandMockData (class extends Object):
+    list (static method: List<ReceiveInitialShareCommand> Function({int count = 10}))
+    maybeSingle (static method: ReceiveInitialShareCommand? Function({int depth = 0, int seed = 0}))
+    single (static method: ReceiveInitialShareCommand Function({int depth = 0, int seed = 0}))
+  ReceiveInitialShareCommandWireFixtures (class extends Object):
+    corruptMaps (static method: List<Map<String, Object?>> Function())
+    validMap (static method: Map<String, Object?> Function({int seed = 0}))
+  RecordSentMessageCommand (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, ShareCommand, final):
+    commandIdPointer (static const getter: String = '/commandId')
+    conversationIdentifierPointer (static const getter: String = '/conversationIdentifier')
+    conversationImageFilePathPointer (static const getter: String = '/conversationImageFilePath')
+    conversationNamePointer (static const getter: String = '/conversationName')
+    descriptor (static const getter: ZorphyIntentDescriptor<RecordSentMessageCommand>)
+    lenses (static const getter: RecordSentMessageCommandLenses = RecordSentMessageCommandLenses())
+    serviceNamePointer (static const getter: String = '/serviceName')
+    fromWire (static method: ZorphyBoundaryResult<RecordSentMessageCommand> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<RecordSentMessageCommand, Object?>? Function(String))
+    new (constructor: RecordSentMessageCommand Function({required String commandId, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
+    commandId (getter: String)
+    conversationIdentifier (getter: String)
+    conversationImageFilePath (getter: String?)
+    conversationName (getter: String)
+    copyWith (getter: RecordSentMessageCommandCopyWith)
+    hashCode (getter: int)
+    intentName (getter: String)
+    replaySafe (getter: bool)
+    serviceName (getter: String?)
+    == (method: bool Function(Object))
+    intentDigest (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  RecordSentMessageCommandCopyWith (class extends Object, abstract, interface):
+    call (method: RecordSentMessageCommand Function({String? commandId, String? conversationIdentifier, String? conversationImageFilePath, String? conversationName, String? serviceName}))
+  RecordSentMessageCommandLenses (class extends Object, final):
+    new (const constructor: RecordSentMessageCommandLenses Function())
+    commandId (getter: ZorphyLens<RecordSentMessageCommand, String>)
+    conversationIdentifier (getter: ZorphyLens<RecordSentMessageCommand, String>)
+    conversationImageFilePath (getter: ZorphyLens<RecordSentMessageCommand, String?>)
+    conversationName (getter: ZorphyLens<RecordSentMessageCommand, String>)
+    serviceName (getter: ZorphyLens<RecordSentMessageCommand, String?>)
+  RecordSentMessageCommandMockData (class extends Object):
+    list (static method: List<RecordSentMessageCommand> Function({int count = 10}))
+    maybeSingle (static method: RecordSentMessageCommand? Function({int depth = 0, int seed = 0}))
+    single (static method: RecordSentMessageCommand Function({int depth = 0, int seed = 0}))
+  RecordSentMessageCommandWireFixtures (class extends Object):
+    corruptMaps (static method: List<Map<String, Object?>> Function())
+    validMap (static method: Map<String, Object?> Function({int seed = 0}))
+  RecordSentMessageUseCase (class extends Object, final):
+    new (const constructor: RecordSentMessageUseCase Function(IntentsPort))
+    call (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
+  ResetInitialShareCommand (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, ShareCommand, final):
+    commandIdPointer (static const getter: String = '/commandId')
+    descriptor (static const getter: ZorphyIntentDescriptor<ResetInitialShareCommand>)
+    lenses (static const getter: ResetInitialShareCommandLenses = ResetInitialShareCommandLenses())
+    fromWire (static method: ZorphyBoundaryResult<ResetInitialShareCommand> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ResetInitialShareCommand, Object?>? Function(String))
+    new (constructor: ResetInitialShareCommand Function({required String commandId}))
+    commandId (getter: String)
+    copyWith (getter: ResetInitialShareCommandCopyWith)
+    hashCode (getter: int)
+    intentName (getter: String)
+    replaySafe (getter: bool)
+    == (method: bool Function(Object))
+    intentDigest (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ResetInitialShareCommandCopyWith (class extends Object, abstract, interface):
+    call (method: ResetInitialShareCommand Function({String? commandId}))
+  ResetInitialShareCommandLenses (class extends Object, final):
+    new (const constructor: ResetInitialShareCommandLenses Function())
+    commandId (getter: ZorphyLens<ResetInitialShareCommand, String>)
+  ResetInitialShareCommandMockData (class extends Object):
+    list (static method: List<ResetInitialShareCommand> Function({int count = 10}))
+    maybeSingle (static method: ResetInitialShareCommand? Function({int depth = 0, int seed = 0}))
+    single (static method: ResetInitialShareCommand Function({int depth = 0, int seed = 0}))
+  ResetInitialShareCommandWireFixtures (class extends Object):
+    corruptMaps (static method: List<Map<String, Object?>> Function())
+    validMap (static method: Map<String, Object?> Function({int seed = 0}))
+  ResetInitialShareUseCase (class extends Object, final):
+    new (const constructor: ResetInitialShareUseCase Function(IntentsPort))
+    call (method: Future<Result<void, AppFailure>> Function(ZfaContext))
+  SendFilesUseCase (class extends Object, final):
+    new (const constructor: SendFilesUseCase Function(IntentsPort))
+    call (method: Future<Result<ShareSendResult, AppFailure>> Function({Rect? anchor, required ZfaContext context, required List<String> files, Map<String, String>? mimeHints, String? subject}))
+  SendTextUseCase (class extends Object, final):
+    new (const constructor: SendTextUseCase Function(IntentsPort))
+    call (method: Future<Result<ShareSendResult, AppFailure>> Function({Rect? anchor, required ZfaContext context, String? subject, required String text}))
+  ShareCommand (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, sealed (immediate subtypes: ReceiveInitialShareCommand, RecordSentMessageCommand, ResetInitialShareCommand, ShareFilesCommand, ShareTextCommand, WatchSharesCommand)):
+    commandIdPointer (static const getter: String = '/commandId')
+    conversationIdentifierPointer (static const getter: String = '/conversationIdentifier')
+    conversationImageFilePathPointer (static const getter: String = '/conversationImageFilePath')
+    conversationNamePointer (static const getter: String = '/conversationName')
+    descriptor (static const getter: ZorphyIntentDescriptor<ShareCommand>)
+    filesPointer (static const getter: String = '/files')
+    mimeHintsPointer (static const getter: String = '/mimeHints')
+    serviceNamePointer (static const getter: String = '/serviceName')
+    subjectPointer (static const getter: String = '/subject')
+    textPointer (static const getter: String = '/text')
+    fromWire (static method: ZorphyBoundaryResult<ShareCommand> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ShareCommand, Object?>? Function(String))
+    commandId (getter: String)
+    intentName (getter: String)
+    replaySafe (getter: bool)
+    intentDigest (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ShareCommandAcknowledged (class extends ShareCommandOutcome, final):
+    new (const constructor: ShareCommandAcknowledged Function())
+  ShareCommandGateway (class extends Object, final):
+    new (const constructor: ShareCommandGateway Function(IntentsPort))
+    submit (method: Future<Result<ShareCommandOutcome, AppFailure>> Function(ShareCommand, ZfaContext))
+  ShareCommandMedia (class extends ShareCommandOutcome, final):
+    new (const constructor: ShareCommandMedia Function(SharedMedia?))
+    media (getter: SharedMedia?)
+  ShareCommandMockData (class extends Object):
+    list (static method: List<ShareCommand> Function({int count = 10}))
+    maybeSingle (static method: ShareCommand? Function({int depth = 0, int seed = 0}))
+    single (static method: ShareCommand Function({int depth = 0, int seed = 0}))
+  ShareCommandOutcome (class extends Object, sealed (immediate subtypes: ShareCommandAcknowledged, ShareCommandMedia, ShareCommandShares))
+  ShareCommandShares (class extends ShareCommandOutcome, final):
+    new (const constructor: ShareCommandShares Function(Stream<SharedMedia>))
+    shares (getter: Stream<SharedMedia>)
+  ShareCommandWireFixtures (class extends Object):
+    corruptMaps (static method: List<Map<String, Object?>> Function())
+    validMap (static method: Map<String, Object?> Function({int seed = 0}))
+  ShareDeepLinkIngress (class extends Object, final):
+    new (const constructor: ShareDeepLinkIngress Function({required IntentsPort intents, required ZfaNavigationPort navigation, Uri? Function(SharedMedia) resolve = defaultShareDeepLinkResolver}))
+    intents (getter: IntentsPort)
+    navigation (getter: ZfaNavigationPort)
+    resolve (getter: Uri? Function(SharedMedia))
+    handleColdStart (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
+  ShareFilesCommand (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, ShareCommand, final):
+    commandIdPointer (static const getter: String = '/commandId')
+    descriptor (static const getter: ZorphyIntentDescriptor<ShareFilesCommand>)
+    filesPointer (static const getter: String = '/files')
+    lenses (static const getter: ShareFilesCommandLenses = ShareFilesCommandLenses())
+    mimeHintsPointer (static const getter: String = '/mimeHints')
+    subjectPointer (static const getter: String = '/subject')
+    fromWire (static method: ZorphyBoundaryResult<ShareFilesCommand> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ShareFilesCommand, Object?>? Function(String))
+    new (constructor: ShareFilesCommand Function({required String commandId, required List<String> files, required Map<String, String> mimeHints, String? subject}))
+    commandId (getter: String)
+    copyWith (getter: ShareFilesCommandCopyWith)
+    files (getter: List<String>)
+    hashCode (getter: int)
+    intentName (getter: String)
+    mimeHints (getter: Map<String, String>)
+    replaySafe (getter: bool)
+    subject (getter: String?)
+    == (method: bool Function(Object))
+    intentDigest (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ShareFilesCommandCopyWith (class extends Object, abstract, interface):
+    call (method: ShareFilesCommand Function({String? commandId, List<String>? files, Map<String, String>? mimeHints, String? subject}))
+  ShareFilesCommandLenses (class extends Object, final):
+    new (const constructor: ShareFilesCommandLenses Function())
+    commandId (getter: ZorphyLens<ShareFilesCommand, String>)
+    files (getter: ZorphyLens<ShareFilesCommand, List<String>>)
+    mimeHints (getter: ZorphyLens<ShareFilesCommand, Map<String, String>>)
+    subject (getter: ZorphyLens<ShareFilesCommand, String?>)
+  ShareFilesCommandMockData (class extends Object):
+    list (static method: List<ShareFilesCommand> Function({int count = 10}))
+    maybeSingle (static method: ShareFilesCommand? Function({int depth = 0, int seed = 0}))
+    single (static method: ShareFilesCommand Function({int depth = 0, int seed = 0}))
+  ShareFilesCommandWireFixtures (class extends Object):
+    corruptMaps (static method: List<Map<String, Object?>> Function())
+    validMap (static method: Map<String, Object?> Function({int seed = 0}))
+  ShareIntentPort (class extends Object, abstract):
+    new (constructor: ShareIntentPort Function())
+    sharedMediaStream (getter: Stream<SharedMedia>)
+    getInitialSharedMedia (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
+    recordSentMessage (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
+    resetInitialSharedMedia (method: Future<Result<void, AppFailure>> Function(ZfaContext))
+  ShareIntentService (class extends Object):
+    new (constructor: ShareIntentService Function({ShareIntentPort? port, ShareSenderPort? senderPort}))
+    platform (constructor: ShareIntentService Function({BinaryMessenger? binaryMessenger}))
+    port (getter: ShareIntentPort)
+    senderPort (getter: ShareSenderPort)
+    sharedMediaStream (getter: Stream<SharedMedia>)
+    getInitialSharedMedia (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
+    recordSentMessage (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
+    resetInitialSharedMedia (method: Future<Result<void, AppFailure>> Function(ZfaContext))
+    shareFiles (method: Future<Result<ShareSendResult, AppFailure>> Function({Rect? anchor, required ZfaContext context, required List<String> files, Map<String, String>? mimeHints, String? subject}))
+    shareText (method: Future<Result<ShareSendResult, AppFailure>> Function({Rect? anchor, required ZfaContext context, String? subject, required String text}))
+  ShareIntentsApiCodec (class extends StandardMessageCodec):
+    new (const constructor: ShareIntentsApiCodec Function())
+    readValueOfType (method: Object? Function(int, ReadBuffer))
+    writeValue (method: void Function(WriteBuffer, Object?))
+  SharePlusShareSenderPort (class extends Object implements ShareSenderPort):
+    new (constructor: SharePlusShareSenderPort Function({SharePlus? sharePlus}))
+    shareFiles (method: Future<ShareSendResult> Function({Rect? anchor, required List<String> files, Map<String, String>? mimeHints, String? subject}))
+    shareText (method: Future<ShareSendResult> Function({Rect? anchor, String? subject, required String text}))
+  ShareSendRecord (class extends Object):
+    new (const constructor: ShareSendRecord Function({Rect? anchor, List<String> files = [], Map<String, String> mimeHints = {}, String? subject, String? text}))
+    anchor (getter: Rect?)
+    files (getter: List<String>)
+    mimeHints (getter: Map<String, String>)
+    subject (getter: String?)
+    text (getter: String?)
+  ShareSendResult (enum):
+    failure (enum constant: ShareSendResult)
+    success (enum constant: ShareSendResult)
+    values (static const getter: List<ShareSendResult>)
+  ShareSenderPort (class extends Object, abstract):
+    new (constructor: ShareSenderPort Function())
+    shareFiles (method: Future<ShareSendResult> Function({Rect? anchor, required List<String> files, Map<String, String>? mimeHints, String? subject}))
+    shareText (method: Future<ShareSendResult> Function({Rect? anchor, String? subject, required String text}))
+  ShareTextCommand (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, ShareCommand, final):
+    commandIdPointer (static const getter: String = '/commandId')
+    descriptor (static const getter: ZorphyIntentDescriptor<ShareTextCommand>)
+    lenses (static const getter: ShareTextCommandLenses = ShareTextCommandLenses())
+    subjectPointer (static const getter: String = '/subject')
+    textPointer (static const getter: String = '/text')
+    fromWire (static method: ZorphyBoundaryResult<ShareTextCommand> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ShareTextCommand, Object?>? Function(String))
+    new (constructor: ShareTextCommand Function({required String commandId, String? subject, required String text}))
+    commandId (getter: String)
+    copyWith (getter: ShareTextCommandCopyWith)
+    hashCode (getter: int)
+    intentName (getter: String)
+    replaySafe (getter: bool)
+    subject (getter: String?)
+    text (getter: String)
+    == (method: bool Function(Object))
+    intentDigest (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ShareTextCommandCopyWith (class extends Object, abstract, interface):
+    call (method: ShareTextCommand Function({String? commandId, String? subject, String? text}))
+  ShareTextCommandLenses (class extends Object, final):
+    new (const constructor: ShareTextCommandLenses Function())
+    commandId (getter: ZorphyLens<ShareTextCommand, String>)
+    subject (getter: ZorphyLens<ShareTextCommand, String?>)
+    text (getter: ZorphyLens<ShareTextCommand, String>)
+  ShareTextCommandMockData (class extends Object):
+    list (static method: List<ShareTextCommand> Function({int count = 10}))
+    maybeSingle (static method: ShareTextCommand? Function({int depth = 0, int seed = 0}))
+    single (static method: ShareTextCommand Function({int depth = 0, int seed = 0}))
+  ShareTextCommandWireFixtures (class extends Object):
+    corruptMaps (static method: List<Map<String, Object?>> Function())
+    validMap (static method: Map<String, Object?> Function({int seed = 0}))
+  ShareUiProjection (class extends Object, final):
+    new (const constructor: ShareUiProjection Function({required int attachmentCount, required List<String> attachmentKinds, required bool hasRecipients, required bool hasSubject, required bool hasText, required String source}))
+    incoming (constructor: ShareUiProjection Function(SharedMedia))
+    outgoing (constructor: ShareUiProjection Function(SharedMedia))
+    attachmentCount (getter: int)
+    attachmentKinds (getter: List<String>)
+    hasRecipients (getter: bool)
+    hasSubject (getter: bool)
+    hasText (getter: bool)
+    hashCode (getter: int)
+    source (getter: String)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, Object?> Function())
+    toString (method: String Function())
+  SharedAttachment (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    lenses (static const getter: SharedAttachmentLenses = SharedAttachmentLenses())
+    pathPointer (static const getter: String = '/path')
+    typePointer (static const getter: String = '/type')
+    fromJson (static method: ZorphyBoundaryResult<SharedAttachment> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<SharedAttachment> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<SharedAttachment, Object?>? Function(String))
+    fromTrusted (const constructor: SharedAttachment Function({required String path, required SharedAttachmentType type}))
+    copyWith (getter: SharedAttachmentCopyWith)
+    hashCode (getter: int)
+    path (getter: String)
+    type (getter: SharedAttachmentType)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  SharedAttachmentCopyWith (class extends Object, abstract, interface):
+    call (method: SharedAttachment Function({String? path, SharedAttachmentType? type}))
+  SharedAttachmentFields (class extends Object, abstract, final):
+    all (static getter: List<ZorphyField<SharedAttachment, Object?>>)
+    path (static const getter: ZorphyField<SharedAttachment, String>)
+    type (static const getter: ZorphyField<SharedAttachment, SharedAttachmentType>)
+  SharedAttachmentLenses (class extends Object, final):
+    new (const constructor: SharedAttachmentLenses Function())
+    path (getter: ZorphyLens<SharedAttachment, String>)
+    type (getter: ZorphyLens<SharedAttachment, SharedAttachmentType>)
+  SharedAttachmentMockData (class extends Object):
+    list (static method: List<SharedAttachment> Function({int count = 10}))
+    maybeSingle (static method: SharedAttachment? Function({int depth = 0, int seed = 0}))
+    single (static method: SharedAttachment Function({int depth = 0, int seed = 0}))
+  SharedAttachmentType (enum):
+    audio (enum constant: SharedAttachmentType)
+    file (enum constant: SharedAttachmentType)
+    image (enum constant: SharedAttachmentType)
+    values (static const getter: List<SharedAttachmentType>)
+    video (enum constant: SharedAttachmentType)
+  SharedMedia (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    attachmentsPointer (static const getter: String = '/attachments')
+    contentPointer (static const getter: String = '/content')
+    conversationIdentifierPointer (static const getter: String = '/conversationIdentifier')
+    imageFilePathPointer (static const getter: String = '/imageFilePath')
+    lenses (static const getter: SharedMediaLenses = SharedMediaLenses())
+    recipientIdentifiersPointer (static const getter: String = '/recipientIdentifiers')
+    senderIdentifierPointer (static const getter: String = '/senderIdentifier')
+    serviceNamePointer (static const getter: String = '/serviceName')
+    speakableGroupNamePointer (static const getter: String = '/speakableGroupName')
+    subjectPointer (static const getter: String = '/subject')
+    fromJson (static method: ZorphyBoundaryResult<SharedMedia> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<SharedMedia> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<SharedMedia, Object?>? Function(String))
+    fromTrusted (constructor: SharedMedia Function({List<SharedAttachment>? attachments, String? content, String? conversationIdentifier, String? imageFilePath, List<String?>? recipientIdentifiers, String? senderIdentifier, String? serviceName, String? speakableGroupName, String? subject}))
+    attachments (getter: List<SharedAttachment>?)
+    content (getter: String?)
+    conversationIdentifier (getter: String?)
+    copyWith (getter: SharedMediaCopyWith)
+    hashCode (getter: int)
+    imageFilePath (getter: String?)
+    recipientIdentifiers (getter: List<String?>?)
+    senderIdentifier (getter: String?)
+    serviceName (getter: String?)
+    speakableGroupName (getter: String?)
+    subject (getter: String?)
+    == (method: bool Function(Object))
+    toJson (method: Map<String, dynamic> Function())
+    toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  SharedMediaCopyWith (class extends Object, abstract, interface):
+    call (method: SharedMedia Function({List<SharedAttachment>? attachments, String? content, String? conversationIdentifier, String? imageFilePath, List<String?>? recipientIdentifiers, String? senderIdentifier, String? serviceName, String? speakableGroupName, String? subject}))
+  SharedMediaFields (class extends Object, abstract, final):
+    all (static getter: List<ZorphyField<SharedMedia, Object?>>)
+    attachments (static const getter: ZorphyField<SharedMedia, List<SharedAttachment>?>)
+    content (static const getter: ZorphyField<SharedMedia, String?>)
+    conversationIdentifier (static const getter: ZorphyField<SharedMedia, String?>)
+    imageFilePath (static const getter: ZorphyField<SharedMedia, String?>)
+    recipientIdentifiers (static const getter: ZorphyField<SharedMedia, List<String?>?>)
+    senderIdentifier (static const getter: ZorphyField<SharedMedia, String?>)
+    serviceName (static const getter: ZorphyField<SharedMedia, String?>)
+    speakableGroupName (static const getter: ZorphyField<SharedMedia, String?>)
+    subject (static const getter: ZorphyField<SharedMedia, String?>)
+  SharedMediaLenses (class extends Object, final):
+    new (const constructor: SharedMediaLenses Function())
+    attachments (getter: ZorphyLens<SharedMedia, List<SharedAttachment>?>)
+    content (getter: ZorphyLens<SharedMedia, String?>)
+    conversationIdentifier (getter: ZorphyLens<SharedMedia, String?>)
+    imageFilePath (getter: ZorphyLens<SharedMedia, String?>)
+    recipientIdentifiers (getter: ZorphyLens<SharedMedia, List<String?>?>)
+    senderIdentifier (getter: ZorphyLens<SharedMedia, String?>)
+    serviceName (getter: ZorphyLens<SharedMedia, String?>)
+    speakableGroupName (getter: ZorphyLens<SharedMedia, String?>)
+    subject (getter: ZorphyLens<SharedMedia, String?>)
+  SharedMediaMockData (class extends Object):
+    list (static method: List<SharedMedia> Function({int count = 10}))
+    maybeSingle (static method: SharedMedia? Function({int depth = 0, int seed = 0}))
+    single (static method: SharedMedia Function({int depth = 0, int seed = 0}))
+  WatchSharesCommand (class extends Object implements ZorphyIntentBase, ZorphyBoundedWireEncodable, ZorphyIntentDigestible, ShareCommand, final):
+    commandIdPointer (static const getter: String = '/commandId')
+    descriptor (static const getter: ZorphyIntentDescriptor<WatchSharesCommand>)
+    lenses (static const getter: WatchSharesCommandLenses = WatchSharesCommandLenses())
+    fromWire (static method: ZorphyBoundaryResult<WatchSharesCommand> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<WatchSharesCommand, Object?>? Function(String))
+    new (constructor: WatchSharesCommand Function({required String commandId}))
+    commandId (getter: String)
+    copyWith (getter: WatchSharesCommandCopyWith)
+    hashCode (getter: int)
+    intentName (getter: String)
+    replaySafe (getter: bool)
+    == (method: bool Function(Object))
+    intentDigest (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  WatchSharesCommandCopyWith (class extends Object, abstract, interface):
+    call (method: WatchSharesCommand Function({String? commandId}))
+  WatchSharesCommandLenses (class extends Object, final):
+    new (const constructor: WatchSharesCommandLenses Function())
+    commandId (getter: ZorphyLens<WatchSharesCommand, String>)
+  WatchSharesCommandMockData (class extends Object):
+    list (static method: List<WatchSharesCommand> Function({int count = 10}))
+    maybeSingle (static method: WatchSharesCommand? Function({int depth = 0, int seed = 0}))
+    single (static method: WatchSharesCommand Function({int depth = 0, int seed = 0}))
+  WatchSharesCommandWireFixtures (class extends Object):
+    corruptMaps (static method: List<Map<String, Object?>> Function())
+    validMap (static method: Map<String, Object?> Function({int seed = 0}))
+  WatchSharesUseCase (class extends Object, final):
+    new (const constructor: WatchSharesUseCase Function(IntentsPort))
+    call (method: Stream<SharedMedia> Function(ZfaContext))
+  ZuraffaIntentsPlatform (class extends PlatformInterface implements IntentsPort, ZfaPlatformPort, abstract):
+    instance (static getter: ZuraffaIntentsPlatform)
+    instance= (static setter: ZuraffaIntentsPlatform)
+    reset (static method: Future<void> Function())
+    new (constructor: ZuraffaIntentsPlatform Function())
+  ShareDeepLinkResolver (type alias for Uri? Function(SharedMedia))
+package:zuraffa_intents/tdd/001-intents-port/a1_subject.dart:
+  subject_a1@1 (function: String Function())
+package:zuraffa_intents/tdd/001-intents-port/a2_subject.dart:
+  subject_a2@1 (function: String Function())
+package:zuraffa_intents/tdd/001-intents-port/a3_subject.dart:
+  subject_a3@1 (function: String Function())
+package:zuraffa_intents/tdd/001-intents-port/a4_subject.dart:
+  subject_a4@1 (function: void Function())
+package:zuraffa_intents/tdd/001-intents-port/a5_subject.dart:
+  subject_a5@1 (function: void Function())
+package:zuraffa_intents/tdd/001-intents-port/a6_subject.dart:
+  subject_a6@1 (function: void Function())
+package:zuraffa_intents/tdd/001-intents-port/a7_subject.dart:
+  subject_a7@1 (function: void Function())
+package:zuraffa_intents/tdd/001-intents-port/a8_subject.dart:
+  subject_a8@1 (function: void Function())
+package:zuraffa_intents/tdd/001-intents-port/u1_subject.dart:
+  subject_u1@1 (function: List<SharedAttachmentType> Function())
+package:zuraffa_intents/tdd/001-intents-port/u2_subject.dart:
+  subject_u2 (function: SharedAttachment Function())
+package:zuraffa_intents/tdd/001-intents-port/u3_subject.dart:
+  subject_u3@1 (function: SharedAttachment Function())
+package:zuraffa_intents/tdd/001-intents-port/u4_subject.dart:
+  minimal_u4 (function: SharedMedia Function())
+  subject_u4 (function: SharedMedia Function())
+package:zuraffa_intents/tdd/001-intents-port/u5_subject.dart:
+  attachmentType (function: SharedAttachmentType Function())
+  subject_u5@1 (function: SharedMedia Function())
+package:zuraffa_intents/tdd/001-intents-port/u6_subject.dart:
+  subject_u6@1 (function: InMemoryShareIntentAdapter Function())
+package:zuraffa_intents/tdd/001-intents-port/u7_subject.dart:
+  subject_u7@1 (function: InMemoryShareIntentAdapter Function())
+package:zuraffa_intents/tdd/001-intents-port/u8_subject.dart:
+  subject_u8@1 (function: InMemoryShareIntentAdapter Function())
+package:zuraffa_intents/tdd/001-intents-port/u9_subject.dart:
+  failingPort (function: ShareIntentPort Function(AppFailure))
+  subject_u9@1 (function: ShareIntentService Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/a1_subject.dart:
+  subject_a1@2 (function: MethodChannelShareIntentPort Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/a2_subject.dart:
+  subject_a2@2 (function: MethodChannelShareIntentPort Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/a3_subject.dart:
+  subject_a3@2 (function: MethodChannelShareIntentPort Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/a4_subject.dart:
+  subject_a4@2 (function: MethodChannelShareIntentPort Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/a5_subject.dart:
+  subject_a5@2 (function: MethodChannelShareIntentPort Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/a6_subject.dart:
+  subject_a6@2 (function: IntentsModule Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/a7_subject.dart:
+  subject_a7@2 (function: Map<String, String> Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/a8_subject.dart:
+  subject_a8@2 (function: String Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/u10_subject.dart:
+  subject_u10 (function: Map<String, String> Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/u1_subject.dart:
+  subject_u1@2 (function: Map<String, String> Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/u2_subject.dart:
+  attachment_u2 (function: SharedAttachment Function())
+  media_u2 (function: SharedMedia Function())
+  minimal_u2 (function: SharedMedia Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/u3_subject.dart:
+  subject_u3@2 (function: ShareIntentsApiCodec Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/u4_subject.dart:
+  encoded_u4 (function: Map<Object?, Object?> Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/u5_subject.dart:
+  subject_u5@2 (function: MethodChannelShareIntentPort Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/u6_subject.dart:
+  subject_u6@2 (function: MethodChannelShareIntentPort Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/u7_subject.dart:
+  subject_u7@2 (function: MethodChannelShareIntentPort Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/u8_subject.dart:
+  subject_u8@2 (function: MethodChannelShareIntentPort Function())
+package:zuraffa_intents/tdd/002-publishable-plugin/u9_subject.dart:
+  subject_u9@2 (function: ShareIntentService Function())
+package:zuraffa_intents/testing.dart:
+  MockIntentsPort (class extends Object implements IntentsPort, final):
+    new (constructor: MockIntentsPort Function({SharedMedia? initial, List<SharedMedia>? liveShares, MockScenarioPolicy policy = MockScenarioPolicy.happyPath, bool supported = true}))
+    initialReads (getter: int)
+    initialReads= (setter: int)
+    isSupported (getter: bool)
+    policy (getter: MockScenarioPolicy)
+    policy= (setter: MockScenarioPolicy)
+    resetCount (getter: int)
+    resetCount= (setter: int)
+    sendRecords (getter: List<ShareSendRecord>)
+    sentMessageRecords (getter: List<SharedMedia>)
+    supported (getter: bool)
+    suppressedDuplicates (getter: int)
+    suppressedDuplicates= (setter: int)
+    close (method: Future<void> Function())
+    emit (method: void Function(SharedMedia))
+    getInitialSharedMedia (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
+    recordSentMessage (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
+    resetInitialSharedMedia (method: Future<Result<void, AppFailure>> Function(ZfaContext))
+    shareFiles (method: Future<Result<ShareSendResult, AppFailure>> Function({Rect? anchor, required ZfaContext context, required List<String> files, Map<String, String>? mimeHints, String? subject}))
+    shareText (method: Future<Result<ShareSendResult, AppFailure>> Function({Rect? anchor, required ZfaContext context, String? subject, required String text}))
+    watchSharedMedia (method: Stream<SharedMedia> Function(ZfaContext))
+  MockScenarioPolicy (enum):
+    cancelled (enum constant: MockScenarioPolicy)
+    empty (enum constant: MockScenarioPolicy)
+    failure (enum constant: MockScenarioPolicy)
+    happyPath (enum constant: MockScenarioPolicy)
+    timeout (enum constant: MockScenarioPolicy)
+    values (static const getter: List<MockScenarioPolicy>)
+  ShareFixtures (class extends Object, abstract, final):
+    incomingDocument (static method: SharedMedia Function())
+    incomingImage (static method: SharedMedia Function())
+    incomingText (static method: SharedMedia Function())
+    liveShares (static method: List<SharedMedia> Function())
+    outgoingFiles (static method: ShareFilesCommand Function())
+    outgoingText (static method: ShareTextCommand Function())
+    receiveInitial (static method: ReceiveInitialShareCommand Function())
+    resetInitial (static method: ResetInitialShareCommand Function())
+    watch (static method: WatchSharesCommand Function())
+dart:async:
+  Future (referenced)
+  Stream (referenced)
+dart:core:
+  List (referenced)
+  Map (referenced)
+  Object (referenced)
+  Set (referenced)
+  String (referenced)
+  Uri (referenced)
+  bool (referenced)
+  int (referenced)
+dart:ui:
+  Rect (referenced)
+package:flutter/src/foundation/serialization.dart ({sdk: flutter}):
+  ReadBuffer (referenced)
+  WriteBuffer (referenced)
+package:flutter/src/services/binary_messenger.dart ({sdk: flutter}):
+  BinaryMessenger (referenced)
+package:flutter/src/services/message_codecs.dart ({sdk: flutter}):
+  StandardMessageCodec (referenced)
+package:plugin_platform_interface/plugin_platform_interface.dart (^2.1.8):
+  PlatformInterface (referenced)
+package:share_plus/share_plus.dart (^13.3.0):
+  SharePlus (referenced)
+package:zorphy_annotation/src/archetype_bases.dart (^3.9.1):
+  ZorphyBoundedWireEncodable (referenced)
+  ZorphyIntentBase (referenced)
+  ZorphyIntentDigestible (referenced)
+  ZorphyValueBase (referenced)
+package:zorphy_annotation/src/boundary.dart (^3.9.1):
+  ZorphyBoundaryResult (referenced)
+package:zorphy_annotation/src/lens.dart (^3.9.1):
+  ZorphyLens (referenced)
+package:zorphy_annotation/src/zorphy_field.dart (^3.9.1):
+  ZorphyField (referenced)
+package:zorphy_annotation/src/zorphy_intent_descriptor.dart (^3.9.1):
+  ZorphyIntentDescriptor (referenced)
+package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.9.1):
+  ZorphyWireMode (referenced)
+package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.41):
+  ZfaBootstrapBuilder (referenced)
+  ZfaModule (referenced)
+package:zuraffa_core/src/durable/store/zfa_type_registry.dart (^8.0.0-dev.41):
+  ZfaTypeRegistry (referenced)
+package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.41):
+  ZfaContext (referenced)
+package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.41):
+  AppFailure (referenced)
+package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.41):
+  Result (referenced)
+package:zuraffa_core/src/runtime/platform/zfa_platform_port.dart (^8.0.0-dev.41):
+  ZfaPlatformPort (referenced)
+package:zuraffa_core/src/runtime/route/zfa_navigation_port.dart (^8.0.0-dev.41):
+  ZfaNavigationPort (referenced)
+package:zuraffa_core/src/testing/mock_scenario_policy.dart (^8.0.0-dev.41):
+  MockScenarioPolicy (see above)

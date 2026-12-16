@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  mutation-scope.xml - the 100% mutation gate's sweep config.
+
+  WIDENING, not baseline: a file enters <files> only when its sweep is clean at
+  100%. Every other hand-written source is declared in
+  `mutation-sweep-backlog.txt`, so nothing is silently neither swept nor
+  declared. Generated `*.zorphy.dart` parts are never in scope (their bodies are
+  emitted; a survivor there is a generator defect), and the export-only barrels
+  declare no behaviour for a mutant to flip.
+
+  The CI gate is diff-scoped: a PR sweeps only the scoped files its diff touches
+  and fails closed on one survivor. Promoting a backlog file means sweeping it,
+  killing every survivor with a real asserting test, and moving it here in the
+  same PR.
+-->
+<mutations version="1.2">
+  <files>
+    <file>lib/src/domain/intents/share_intent_port.dart</file>
+    <file>lib/src/share_intent_service.dart</file>
+  </files>
+  <commands>
+    <command group="test" expected-return="0" working-directory="." timeout="900">flutter test --concurrency=2</command>
+  </commands>
+</mutations>

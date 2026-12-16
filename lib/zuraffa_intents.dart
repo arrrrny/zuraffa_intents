@@ -13,16 +13,21 @@
 ///
 /// ```dart
 /// final intents = ShareIntentService();
-/// final boot = await intents.getInitialSharedMedia();
-/// if (boot != null) await intents.resetInitialSharedMedia();
+/// final context = ZfaContext.root();
+/// final boot = await intents.getInitialSharedMedia(context);
+/// if (boot.valueOrNull != null) {
+///   await intents.resetInitialSharedMedia(context);
+/// }
 /// intents.sharedMediaStream.listen(handleShare);
 /// final sent = await intents.shareText(
 ///     text: 'go.zuzu.dev/scan/abc',
-///     subject: 'Scan result');
+///     subject: 'Scan result',
+///     context: context);
 /// ```
 library;
 
 export 'src/application/intents_use_cases.dart';
+export 'src/application/share_deep_link_ingress.dart';
 export 'src/data/intents/in_memory_share_intent_adapter.dart';
 export 'src/data/outbound/in_memory_share_sender_adapter.dart';
 export 'src/domain/entities/enums/shared_attachment_type.dart';
