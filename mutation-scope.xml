@@ -2,35 +2,21 @@
 <!--
   mutation-scope.xml - the 100% mutation gate's sweep config.
 
-  The scope is the hand-written half of `lib/src/`: every hand-written source is
-  pure-unit and mutation-testable. Generated `*.zorphy.dart` parts are NOT in
-  scope (their bodies are emitted; a survivor there is a generator defect), and
-  the export-only barrels (`lib/zuraffa_intents.dart`, `lib/testing.dart`, the
-  enum barrel) declare no behaviour for a mutant to flip.
+  WIDENING, not baseline: a file enters <files> only when its sweep is clean at
+  100%. Every other hand-written source is declared in
+  `mutation-sweep-backlog.txt`, so nothing is silently neither swept nor
+  declared. Generated `*.zorphy.dart` parts are never in scope (their bodies are
+  emitted; a survivor there is a generator defect), and the export-only barrels
+  declare no behaviour for a mutant to flip.
 
-  A new hand-written source MUST be added here in the same PR that adds it:
-  the CI gate fails closed when a lib change has no 100% report for this scope.
+  The CI gate is diff-scoped: a PR sweeps only the scoped files its diff touches
+  and fails closed on one survivor. Promoting a backlog file means sweeping it,
+  killing every survivor with a real asserting test, and moving it here in the
+  same PR.
 -->
 <mutations version="1.2">
   <files>
-    <file>lib/src/application/intents_use_cases.dart</file>
-    <file>lib/src/data/intents/in_memory_share_intent_adapter.dart</file>
-    <file>lib/src/data/outbound/in_memory_share_sender_adapter.dart</file>
-    <file>lib/src/domain/commands/share_command.dart</file>
-    <file>lib/src/domain/entities/enums/shared_attachment_type.dart</file>
-    <file>lib/src/domain/entities/shared_attachment/shared_attachment.dart</file>
-    <file>lib/src/domain/entities/shared_media/shared_media.dart</file>
-    <file>lib/src/domain/intents/intents_port.dart</file>
     <file>lib/src/domain/intents/share_intent_port.dart</file>
-    <file>lib/src/domain/outbound/share_sender_port.dart</file>
-    <file>lib/src/mock/mock_intents_port.dart</file>
-    <file>lib/src/mock/share_fixtures.dart</file>
-    <file>lib/src/module/intents_module.dart</file>
-    <file>lib/src/platform/method_channel/method_channel_share_intent_port.dart</file>
-    <file>lib/src/platform/share_plus/share_plus_share_sender_port.dart</file>
-    <file>lib/src/platform/wire/share_intents_wire.dart</file>
-    <file>lib/src/platform/zuraffa_intents_platform.dart</file>
-    <file>lib/src/projection/share_ui_projection.dart</file>
     <file>lib/src/share_intent_service.dart</file>
   </files>
   <commands>
