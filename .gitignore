@@ -8,3 +8,4 @@ pubspec.lock
 
 # Flutter build output
 build/
+.zread/
