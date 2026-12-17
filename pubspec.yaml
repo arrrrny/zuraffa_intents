@@ -33,7 +33,7 @@ dependencies:
     sdk: flutter
   plugin_platform_interface: ^2.1.8
   share_plus: ^13.3.0
-  zorphy_annotation: ^3.9.5
+  zorphy_annotation: ^3.9.6
   zuraffa_core: ^8.0.0-dev.45
 
 dev_dependencies:
@@ -45,7 +45,7 @@ dev_dependencies:
     sdk: flutter
   lints: ^6.0.0
   mutation_test: ^1.8.1
-  zorphy: ^3.9.5
+  zorphy: ^3.9.6
   zuraffa_mutation_gate: ^0.11.1
 
 # Fleet-wide xml policy: pin the override to the latest xml so graphs that
