@@ -1,3 +1,7 @@
+## 8.0.0-dev.45 - 2026-12-17
+
+Zuraffa 8.0.0-dev.45: zorphy ^3.9.5, zuraffa_core ^8.0.0-dev.45
+
 ## 8.0.0-dev.37 - 2026-12-13
 
 The v8 migration of the share seam (issue #30). The public v7 facade
