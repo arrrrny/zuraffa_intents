@@ -118,12 +118,14 @@ final class ResetInitialShareUseCase {
 }
 
 /// Subscribes to live shares (warm start).
-final class WatchSharesUseCase {
+final class WatchSharesUseCase
+    extends ZfaStreamUseCase<WatchSharesCommand, SharedMedia> {
   const WatchSharesUseCase(this._port);
 
   final IntentsPort _port;
 
-  Stream<SharedMedia> call(ZfaContext context) =>
+  @override
+  Stream<SharedMedia> execute(WatchSharesCommand intent, ZfaContext context) =>
       _port.watchSharedMedia(context);
 }
 
