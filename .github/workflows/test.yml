@@ -180,3 +180,83 @@ jobs:
           dart run zuraffa_mutation_gate:zmutation_gate \
             --scope "${{ steps.swept.outputs.scope }}" \
             --run "${{ steps.swept.outputs.scope }}" --out mutation-out/sweep
+
+  # The v8 proof chain: trust boundaries, receipts and layer skew. A violation
+  # (a `dynamic` wire type, a legacy JSON member, a lint suppression, ...) fails
+  # the build; the rules are documented in zuraffa_codegen's proof auditor.
+  proof:
+    name: zfa proof check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: Install the zfa CLI
+        run: |
+          dart pub global activate zuraffa_codegen 8.0.0-dev.52
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+
+      - name: zfa proof check
+        run: zfa proof check
+
+  # The TDD evidence gate: every lib/ behaviour change on the branch must have
+  # a failing test recorded before the code that makes it pass. Full history is
+  # required because the audit reads the branch's commit range.
+  tdd:
+    name: zfa tdd verify --branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: Install the zfa CLI
+        run: |
+          dart pub global activate zuraffa_codegen 8.0.0-dev.52
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+
+      - name: zfa tdd verify --branch
+        run: zfa tdd verify --branch
+
+  # Line-coverage floor over this package's own lib/, on the shared zci engine.
+  # The floor is calibrated in coverage-floor.txt (a bare number is the
+  # default, "<os> <number>" overrides per OS) and may only move up.
+  coverage:
+    name: coverage floor
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: Install the coverage engine
+        run: |
+          dart pub global activate zuraffa_ci '^1.4.0'
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+
+      - name: Coverage floor
+        run: zci coverage --floor-file coverage-floor.txt
