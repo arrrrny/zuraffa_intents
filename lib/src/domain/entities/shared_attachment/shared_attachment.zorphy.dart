@@ -12,6 +12,9 @@ final class SharedAttachment
 
   static const SharedAttachmentLenses lenses = SharedAttachmentLenses();
 
+  static const ZorphyValueDescriptor<SharedAttachment> descriptor =
+      _SharedAttachmentDescriptor._();
+
   static const String pathPointer = '/path';
 
   static const String typePointer = '/type';
@@ -304,4 +307,50 @@ abstract final class SharedAttachmentFields {
     SharedAttachment root,
     SharedAttachmentType value,
   ) => root.copyWith(type: value);
+}
+
+/// The reflection-free value descriptor for [SharedAttachment] (arrrrny/zorphy#1167).
+final class _SharedAttachmentDescriptor
+    implements ZorphyValueDescriptor<SharedAttachment> {
+  const _SharedAttachmentDescriptor._();
+
+  String get typeName {
+    return 'SharedAttachment';
+  }
+
+  List<Field<SharedAttachment, Object?>> get fields {
+    return [
+      Field<SharedAttachment, Object?>(
+        'path',
+        (entity) => entity.path,
+        (entity, value) => entity.copyWith(path: value as String),
+      ),
+      Field<SharedAttachment, Object?>(
+        'type',
+        (entity) => entity.type,
+        (entity, value) => entity.copyWith(type: value as SharedAttachmentType),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(SharedAttachment entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<SharedAttachment> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return SharedAttachment.fromWire(raw, mode: mode);
+  }
+
+  Field<SharedAttachment, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }
