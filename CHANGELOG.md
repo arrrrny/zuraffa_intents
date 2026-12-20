@@ -1,3 +1,9 @@
+## 8.0.0-dev.51 - 2026-12-20
+
+8.0.0-dev.51: fleet mono-version alignment, plus the v8-gap hardening of the
+intents package: every lint suppression removed, complete Zorphy parts with a
+freshness gate, and a passing `zfa proof check`.
+
 ## 8.0.0-dev.47 - 2026-12-17
 
 8.0.0-dev.47: zorphy 3.9.6 line alignment
