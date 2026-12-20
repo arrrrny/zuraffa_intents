@@ -80,7 +80,7 @@ SharedMedia decodeSharedMedia(
   bool Function()? isAppleLikeUriPath,
 }) {
   final appleLike = isAppleLikeUriPath ?? defaultIsAppleLikeUriPath;
-  final map = message as Map<dynamic, dynamic>;
+  final map = message as Map<Object?, Object?>;
   return SharedMedia.fromTrusted(
     attachments: (map['attachments'] as List<Object?>?)
         ?.map((e) => _decodeAttachment(e!, appleLike))
