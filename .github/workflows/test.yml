@@ -233,7 +233,7 @@ jobs:
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
 
       - name: zfa tdd verify --branch
-        run: zfa tdd verify --branch
+        run: zfa tdd verify --branch --base "origin/${{ github.base_ref }}"
 
   # Line-coverage floor over this package's own lib/, on the shared zci engine.
   # The floor is calibrated in coverage-floor.txt (a bare number is the

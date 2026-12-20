@@ -33,7 +33,11 @@ void main() {
   test('every @Zorphy archetype declares a zorphy part', () {
     final archetype = RegExp(r'^\s*@Zorphy\w+\s*\(', multiLine: true);
     final missing = <String>[];
-    for (final dir in [Directory('${root.path}/lib')]) {
+    for (final dir in [
+      Directory('${root.path}/lib'),
+      Directory('${root.path}/test'),
+    ]) {
+      if (!dir.existsSync()) continue;
       for (final file in _dartSources(dir)) {
         final source = file.readAsStringSync();
         if (!archetype.hasMatch(source)) continue;
@@ -86,7 +90,7 @@ Map<String, String> _zorphyPartDirectives(Directory root) {
     for (final file in _dartSources(dir)) {
       for (final match in directive.allMatches(file.readAsStringSync())) {
         final declared = match.group(1)!;
-        found[file.path] = '${file.parent.path}/${declared.split('/').last}';
+        found['${file.path}:$declared'] = '${file.parent.path}/$declared';
       }
     }
   }
