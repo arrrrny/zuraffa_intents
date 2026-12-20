@@ -17,7 +17,7 @@ void main() {
       () async {
         TestWidgetsFlutterBinding.ensureInitialized();
         final binding = TestDefaultBinaryMessengerBinding.instance;
-        final port = subject.subject_u6();
+        final port = subject.subjectU6();
         const channel = BasicMessageChannel<Object?>(
           'dev.flutter.pigeon.ZuraffaIntentsApi.recordSentMessage',
           ShareIntentsApiCodec(),

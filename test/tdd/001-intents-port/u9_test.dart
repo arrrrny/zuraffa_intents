@@ -24,7 +24,7 @@ void main() {
     test(
       'U9 — `ShareIntentService` MUST be a thin facade over the port —',
       () async {
-        final service = subject.subject_u9();
+        final service = subject.subjectU9();
         final port = service.port as InMemoryShareIntentAdapter;
         final context = ZfaContext.root();
 

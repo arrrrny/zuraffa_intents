@@ -11,7 +11,7 @@ void main() {
   group('U4 (FR-004, decodeSharedMedia.decodeSharedMedia)', () {
     test('U4 — The iOS/macOS attachment-path quirk — attachment paths', () {
       final appleLike = decodeSharedMedia(
-        subject.encoded_u4(),
+        subject.encodedU4(),
         isAppleLikeUriPath: () => true,
       );
       expect(
@@ -21,7 +21,7 @@ void main() {
       );
 
       final verbatim = decodeSharedMedia(
-        subject.encoded_u4(),
+        subject.encodedU4(),
         isAppleLikeUriPath: () => false,
       );
       expect(

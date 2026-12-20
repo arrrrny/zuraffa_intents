@@ -11,16 +11,14 @@
 // reference any entity/use case/repository (FR-004): it stands alone.
 // Replace this stub body with real implementation to make the test pass.
 //
-// The subject name is derived from the behavior id (`subject_a1`) and is
-// deliberately snake_cased — the generator KNOWS the name it emits, so
-// the lint its shape provably trips is suppressed here rather than
-// renaming the contract surface (issue #1035).
-// ignore_for_file: non_constant_identifier_names
+// The subject name is derived from the behavior id (`subjectA1`) in
+// lowerCamelCase so the generated surface is lint-clean without a
+// suppression (issue #1035).
 library;
 
 /// Scenario runner for behavior A3.
 ///
 /// Throws [UnimplementedError] until the real implementation lands.
-String subject_a3() {
-  return 'subject_a3';
+String subjectA3() {
+  return 'subjectA3';
 }

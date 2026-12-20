@@ -26,7 +26,7 @@ void main() {
       () {
         final result = (() {
           try {
-            return subject.subject_u4();
+            return subject.subjectU4();
           } on UnimplementedError catch (error) {
             return error;
           }
@@ -73,7 +73,7 @@ void main() {
           scalarOnly,
         );
 
-        final minimal = subject.minimal_u4();
+        final minimal = subject.minimalU4();
         final minimalJson = minimal.toJson();
         final minimalBack = SharedMedia.fromJson(minimalJson).getOrThrow();
         expect(minimalBack, minimal);

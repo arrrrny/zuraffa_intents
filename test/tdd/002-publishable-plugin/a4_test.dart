@@ -23,7 +23,7 @@ void main() {
       );
 
       final decoded = <SharedMedia>[];
-      final subscription = subject.subject_a4().sharedMediaStream.listen(
+      final subscription = subject.subjectA4().sharedMediaStream.listen(
         decoded.add,
       );
       await Future<void>.delayed(Duration.zero);

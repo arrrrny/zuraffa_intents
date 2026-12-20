@@ -14,7 +14,7 @@ void main() {
     test('A3 — it completes on `{result: null}` and', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       final binding = TestDefaultBinaryMessengerBinding.instance;
-      final port = subject.subject_a3();
+      final port = subject.subjectA3();
       const channel = BasicMessageChannel<Object?>(
         'dev.flutter.pigeon.ZuraffaIntentsApi.resetInitialSharedMedia',
         ShareIntentsApiCodec(),

@@ -15,7 +15,7 @@ void main() {
     test('A2 — the payload is the single-element `[SharedMedia]`', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       final binding = TestDefaultBinaryMessengerBinding.instance;
-      final port = subject.subject_a2();
+      final port = subject.subjectA2();
       const channel = BasicMessageChannel<Object?>(
         'dev.flutter.pigeon.ZuraffaIntentsApi.recordSentMessage',
         ShareIntentsApiCodec(),

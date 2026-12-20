@@ -16,7 +16,7 @@ void main() {
     test('A1 — a `{result: <wire map>}` reply decodes into the', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       final binding = TestDefaultBinaryMessengerBinding.instance;
-      final port = subject.subject_a1();
+      final port = subject.subjectA1();
       const channel = BasicMessageChannel<Object?>(
         'dev.flutter.pigeon.ZuraffaIntentsApi.getInitialSharedMedia',
         ShareIntentsApiCodec(),

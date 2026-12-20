@@ -22,7 +22,7 @@ void main() {
     test('U3 — `SharedAttachment` MUST round-trip `toJson` → `fromJson`', () {
       final result = (() {
         try {
-          return subject.subject_u3();
+          return subject.subjectU3();
         } on UnimplementedError catch (error) {
           return error;
         }

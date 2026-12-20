@@ -24,7 +24,7 @@ void main() {
       () {
         final Object? result = (() {
           try {
-            subject.subject_a2();
+            subject.subjectA2();
             return null;
           } on UnimplementedError catch (error) {
             return error;

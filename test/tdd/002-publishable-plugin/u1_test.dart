@@ -11,7 +11,7 @@ void main() {
     test(
       'U1 — The package MUST be publish-ready for pub.dev: `pubspec.yaml`',
       () {
-        final files = subject.subject_u1();
+        final files = subject.subjectU1();
         final newline = String.fromCharCode(10);
         final pubspec = files['pubspec']!;
         expect(pubspec, contains('homepage:'));

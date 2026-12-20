@@ -11,7 +11,7 @@ import 'package:zuraffa_intents/tdd/002-publishable-plugin/a7_subject.dart'
 void main() {
   group('A7 (AC-7)', () {
     test('A7 — the three pigeon channel literals and the event', () {
-      final dart = subject.subject_a7();
+      final dart = subject.subjectA7();
       expect(dart['event'], 'dev.zuraffa.zuraffa_intents/sharedMediaStream');
       expect(
         dart['getInitialSharedMedia'],

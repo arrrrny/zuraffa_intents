@@ -22,7 +22,7 @@ void main() {
     test('A6 — each listener receives that share (broadcast)', () {
       final Object? result = (() {
         try {
-          subject.subject_a6();
+          subject.subjectA6();
           return null;
         } on UnimplementedError catch (error) {
           return error;

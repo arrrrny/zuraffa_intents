@@ -24,7 +24,7 @@ void main() {
     test('U5 — `SharedMedia.copyWith` MUST replace only the given fields', () {
       final result = (() {
         try {
-          return subject.subject_u5();
+          return subject.subjectU5();
         } on UnimplementedError catch (error) {
           return error;
         }

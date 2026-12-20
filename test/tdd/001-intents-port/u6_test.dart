@@ -22,7 +22,7 @@ void main() {
     test(
       'U6 — The initial-share lifecycle on `ShareIntentPort` MUST work',
       () async {
-        final port = subject.subject_u6();
+        final port = subject.subjectU6();
         final context = ZfaContext.root();
 
         // Fresh state: nothing stored.

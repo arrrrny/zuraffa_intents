@@ -22,7 +22,7 @@ void main() {
     test('A7 — the late subscriber', () {
       final Object? result = (() {
         try {
-          subject.subject_a7();
+          subject.subjectA7();
           return null;
         } on UnimplementedError catch (error) {
           return error;

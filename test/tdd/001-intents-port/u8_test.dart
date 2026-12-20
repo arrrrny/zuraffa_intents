@@ -21,7 +21,7 @@ void main() {
     test(
       'U8 — `sharedMediaStream` MUST be a broadcast stream: every',
       () async {
-        final port = subject.subject_u8();
+        final port = subject.subjectU8();
 
         // Pre-subscription emission: a later subscriber must NOT see it.
         port.emit(SharedMedia.fromTrusted(content: 'before'));

@@ -12,14 +12,14 @@ void main() {
   group('U2 (FR-002, wire maps)', () {
     test('U2 — Wire-map fidelity — `sharedAttachmentWireMap` MUST produce', () {
       expect(
-        sharedAttachmentWireMap(subject.attachment_u2()),
+        sharedAttachmentWireMap(subject.attachmentU2()),
         <Object?, Object?>{
           'path': '/tmp/a.png',
           'type': SharedAttachmentType.image.index,
         },
       );
 
-      final media = subject.media_u2();
+      final media = subject.mediaU2();
       final wire = sharedMediaWireMap(media);
       expect(
         wire.keys,
@@ -50,7 +50,7 @@ void main() {
         reason: 'null optionals keep their key with a null value',
       );
 
-      final minimalWire = sharedMediaWireMap(subject.minimal_u2());
+      final minimalWire = sharedMediaWireMap(subject.minimalU2());
       expect(
         minimalWire.keys.length,
         9,
