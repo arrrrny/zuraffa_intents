@@ -16,11 +16,9 @@
 // business logic in later cycles. Extend the body with real behavior in
 // later cycles — the paired test file is immutable (044 ownership).
 //
-// The subject name is derived from the behavior id (`subject_a8`) and is
-// deliberately snake_cased — the generator KNOWS the name it emits, so
-// the lint its shape provably trips is suppressed here rather than
-// renaming the contract surface (issue #1035).
-// ignore_for_file: non_constant_identifier_names
+// The subject name is derived from the behavior id (`subjectA8`) in
+// lowerCamelCase so the generated surface is lint-clean without a
+// suppression (issue #1035).
 library;
 
 import 'package:zuraffa_intents/tdd/001-intents-port/u1_subject.dart'
@@ -28,9 +26,12 @@ import 'package:zuraffa_intents/tdd/001-intents-port/u1_subject.dart'
 
 /// Subject for behavior A8, composed against the
 /// feature's unit subject anchors by the generation pipeline.
-void subject_a8() {
+void subjectA8() {
   // Composition anchor: references the feature's green / entity-wired unit
   // subjects this behavior builds on.
-  // ignore: unused_local_variable
-  final composedUnitAnchors = <Function>[anchor0.subject_u1];
+  final composedUnitAnchors = <Function>[anchor0.subjectU1];
+  assert(
+    composedUnitAnchors.isNotEmpty,
+    'A8 composes at least one unit anchor',
+  );
 }

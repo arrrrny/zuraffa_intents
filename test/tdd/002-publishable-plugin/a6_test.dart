@@ -13,7 +13,7 @@ import 'package:zuraffa_intents/zuraffa_intents.dart';
 void main() {
   group('A6 (AC-6)', () {
     test('A6 — each yields the identical lazy-singleton instance', () async {
-      final module = subject.subject_a6();
+      final module = subject.subjectA6();
       expect((await module.start(ZfaContext.root())).isOk, isTrue);
       expect(
         identical(module.useCases, module.useCases),

@@ -8,9 +8,8 @@
 // real entity surface — a fully-populated carrier (nested attachments +
 // a null element inside recipientIdentifiers) and a minimal instance.
 //
-// The subject name is derived from the behavior id (`subject_u4`) and is
-// deliberately snake_cased (issue #1035).
-// ignore_for_file: non_constant_identifier_names
+// The subject name is derived from the behavior id (`subjectU4`) and is
+// in lowerCamelCase so the generated surface is lint-clean (issue #1035).
 library;
 
 import 'package:zuraffa_intents/src/domain/entities/enums/shared_attachment_type.dart';
@@ -18,7 +17,7 @@ import 'package:zuraffa_intents/src/domain/entities/shared_attachment/shared_att
 import 'package:zuraffa_intents/src/domain/entities/shared_media/shared_media.dart';
 
 /// Subject for behavior U4: the fully-populated carrier.
-SharedMedia subject_u4() => SharedMedia.fromTrusted(
+SharedMedia subjectU4() => SharedMedia.fromTrusted(
   attachments: [
     SharedAttachment.fromTrusted(
       path: '/tmp/a.png',
@@ -40,4 +39,4 @@ SharedMedia subject_u4() => SharedMedia.fromTrusted(
 );
 
 /// The minimal carrier: every optional absent.
-SharedMedia minimal_u4() => SharedMedia.fromTrusted();
+SharedMedia minimalU4() => SharedMedia.fromTrusted();

@@ -2,13 +2,12 @@
 //
 // behavior_id: U1
 // source_criterion: FR-001, publishability
-// ignore_for_file: non_constant_identifier_names
 library;
 
 import 'dart:io';
 
 /// Subject for behavior U1: the publish metadata.
-Map<String, String> subject_u1() => {
+Map<String, String> subjectU1() => {
   'pubspec': File('pubspec.yaml').readAsStringSync(),
   'changelog': File('CHANGELOG.md').readAsStringSync(),
   'license': File('LICENSE').readAsStringSync(),

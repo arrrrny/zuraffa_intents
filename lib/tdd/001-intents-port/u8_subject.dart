@@ -8,12 +8,11 @@
 // the behavior's observable outcomes live on the sharedMediaStream
 // broadcast/lazy-singleton contract.
 //
-// The subject name is derived from the behavior id (`subject_u8`) and is
-// deliberately snake_cased (issue #1035).
-// ignore_for_file: non_constant_identifier_names
+// The subject name is derived from the behavior id (`subjectU8`) and is
+// in lowerCamelCase so the generated surface is lint-clean (issue #1035).
 library;
 
 import 'package:zuraffa_intents/src/data/intents/in_memory_share_intent_adapter.dart';
 
 /// Subject for behavior U8.
-InMemoryShareIntentAdapter subject_u8() => InMemoryShareIntentAdapter();
+InMemoryShareIntentAdapter subjectU8() => InMemoryShareIntentAdapter();

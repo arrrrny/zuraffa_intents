@@ -12,6 +12,8 @@ package:zuraffa_intents/zuraffa_intents.dart:
   decodeSharedMedia (function: SharedMedia Function(Object?, {bool Function()? isAppleLikeUriPath}))
   defaultIsAppleLikeUriPath (function: bool Function())
   defaultShareDeepLinkResolver (function: Uri? Function(SharedMedia))
+  incomingShareUiProjection (function: ShareUiProjection Function(SharedMedia))
+  outgoingShareUiProjection (function: ShareUiProjection Function(SharedMedia))
   requireSharePresented (function: Result<ShareSendResult, AppFailure> Function(Result<ShareSendResult, AppFailure>))
   sharedAttachmentWireMap (function: Map<Object?, Object?> Function(SharedAttachment))
   sharedMediaWireMap (function: Map<Object?, Object?> Function(SharedMedia))
@@ -37,6 +39,14 @@ package:zuraffa_intents/zuraffa_intents.dart:
     new (constructor: $ShareTextCommand Function())
     subject (getter: String?)
     text (getter: String)
+  $ShareUiProjection (class extends Object, abstract):
+    new (constructor: $ShareUiProjection Function())
+    attachmentCount (getter: int)
+    attachmentKinds (getter: List<String>)
+    hasRecipients (getter: bool)
+    hasSubject (getter: bool)
+    hasText (getter: bool)
+    source (getter: String)
   $SharedAttachment (class extends Object, abstract):
     new (constructor: $SharedAttachment Function())
     path (getter: String)
@@ -384,21 +394,55 @@ package:zuraffa_intents/zuraffa_intents.dart:
   ShareTextCommandWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
-  ShareUiProjection (class extends Object, final):
-    new (const constructor: ShareUiProjection Function({required int attachmentCount, required List<String> attachmentKinds, required bool hasRecipients, required bool hasSubject, required bool hasText, required String source}))
-    incoming (constructor: ShareUiProjection Function(SharedMedia))
-    outgoing (constructor: ShareUiProjection Function(SharedMedia))
+  ShareUiProjection (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    attachmentCountPointer (static const getter: String = '/attachmentCount')
+    attachmentKindsPointer (static const getter: String = '/attachmentKinds')
+    descriptor (static const getter: ZorphyValueDescriptor<ShareUiProjection>)
+    hasRecipientsPointer (static const getter: String = '/hasRecipients')
+    hasSubjectPointer (static const getter: String = '/hasSubject')
+    hasTextPointer (static const getter: String = '/hasText')
+    lenses (static const getter: ShareUiProjectionLenses = ShareUiProjectionLenses())
+    sourcePointer (static const getter: String = '/source')
+    fromJson (static method: ZorphyBoundaryResult<ShareUiProjection> Function(Map<String, dynamic>))
+    fromWire (static method: ZorphyBoundaryResult<ShareUiProjection> Function(Map<String, Object?>, {int depth = 0, int maxDepth = 64, ZorphyWireMode mode = ZorphyWireMode.tolerant}))
+    resolvePath (static method: ZorphyLens<ShareUiProjection, Object?>? Function(String))
+    fromTrusted (constructor: ShareUiProjection Function({required int attachmentCount, required List<String> attachmentKinds, required bool hasRecipients, required bool hasSubject, required bool hasText, required String source}))
     attachmentCount (getter: int)
     attachmentKinds (getter: List<String>)
+    copyWith (getter: ShareUiProjectionCopyWith)
     hasRecipients (getter: bool)
     hasSubject (getter: bool)
     hasText (getter: bool)
     hashCode (getter: int)
     source (getter: String)
     == (method: bool Function(Object))
-    toJson (method: Map<String, Object?> Function())
+    toJson (method: Map<String, dynamic> Function())
     toString (method: String Function())
+    toWire (method: Map<String, Object?> Function({int depth = 0, int maxDepth = 64}))
+  ShareUiProjectionCopyWith (class extends Object, abstract, interface):
+    call (method: ShareUiProjection Function({int? attachmentCount, List<String>? attachmentKinds, bool? hasRecipients, bool? hasSubject, bool? hasText, String? source}))
+  ShareUiProjectionFields (class extends Object, abstract, final):
+    all (static getter: List<ZorphyField<ShareUiProjection, Object?>>)
+    attachmentCount (static const getter: ZorphyField<ShareUiProjection, int>)
+    attachmentKinds (static const getter: ZorphyField<ShareUiProjection, List<String>>)
+    hasRecipients (static const getter: ZorphyField<ShareUiProjection, bool>)
+    hasSubject (static const getter: ZorphyField<ShareUiProjection, bool>)
+    hasText (static const getter: ZorphyField<ShareUiProjection, bool>)
+    source (static const getter: ZorphyField<ShareUiProjection, String>)
+  ShareUiProjectionLenses (class extends Object, final):
+    new (const constructor: ShareUiProjectionLenses Function())
+    attachmentCount (getter: ZorphyLens<ShareUiProjection, int>)
+    attachmentKinds (getter: ZorphyLens<ShareUiProjection, List<String>>)
+    hasRecipients (getter: ZorphyLens<ShareUiProjection, bool>)
+    hasSubject (getter: ZorphyLens<ShareUiProjection, bool>)
+    hasText (getter: ZorphyLens<ShareUiProjection, bool>)
+    source (getter: ZorphyLens<ShareUiProjection, String>)
+  ShareUiProjectionMockData (class extends Object):
+    list (static method: List<ShareUiProjection> Function({int count = 10}))
+    maybeSingle (static method: ShareUiProjection? Function({int depth = 0, int seed = 0}))
+    single (static method: ShareUiProjection Function({int depth = 0, int seed = 0}))
   SharedAttachment (class extends Object implements ZorphyValueBase, ZorphyBoundedWireEncodable, final):
+    descriptor (static const getter: ZorphyValueDescriptor<SharedAttachment>)
     lenses (static const getter: SharedAttachmentLenses = SharedAttachmentLenses())
     pathPointer (static const getter: String = '/path')
     typePointer (static const getter: String = '/type')
@@ -438,6 +482,7 @@ package:zuraffa_intents/zuraffa_intents.dart:
     attachmentsPointer (static const getter: String = '/attachments')
     contentPointer (static const getter: String = '/content')
     conversationIdentifierPointer (static const getter: String = '/conversationIdentifier')
+    descriptor (static const getter: ZorphyValueDescriptor<SharedMedia>)
     imageFilePathPointer (static const getter: String = '/imageFilePath')
     lenses (static const getter: SharedMediaLenses = SharedMediaLenses())
     recipientIdentifiersPointer (static const getter: String = '/recipientIdentifiers')
@@ -519,9 +564,9 @@ package:zuraffa_intents/zuraffa_intents.dart:
   WatchSharesCommandWireFixtures (class extends Object):
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
-  WatchSharesUseCase (class extends Object, final):
+  WatchSharesUseCase (class extends ZfaStreamUseCase<WatchSharesCommand, SharedMedia>, final):
     new (const constructor: WatchSharesUseCase Function(IntentsPort))
-    call (method: Stream<SharedMedia> Function(ZfaContext))
+    execute (method: Stream<SharedMedia> Function(WatchSharesCommand, ZfaContext))
   ZuraffaIntentsPlatform (class extends PlatformInterface implements IntentsPort, ZfaPlatformPort, abstract):
     instance (static getter: ZuraffaIntentsPlatform)
     instance= (static setter: ZuraffaIntentsPlatform)
@@ -529,80 +574,80 @@ package:zuraffa_intents/zuraffa_intents.dart:
     new (constructor: ZuraffaIntentsPlatform Function())
   ShareDeepLinkResolver (type alias for Uri? Function(SharedMedia))
 package:zuraffa_intents/tdd/001-intents-port/a1_subject.dart:
-  subject_a1@1 (function: String Function())
+  subjectA1@1 (function: String Function())
 package:zuraffa_intents/tdd/001-intents-port/a2_subject.dart:
-  subject_a2@1 (function: String Function())
+  subjectA2@1 (function: String Function())
 package:zuraffa_intents/tdd/001-intents-port/a3_subject.dart:
-  subject_a3@1 (function: String Function())
+  subjectA3@1 (function: String Function())
 package:zuraffa_intents/tdd/001-intents-port/a4_subject.dart:
-  subject_a4@1 (function: void Function())
+  subjectA4@1 (function: void Function())
 package:zuraffa_intents/tdd/001-intents-port/a5_subject.dart:
-  subject_a5@1 (function: void Function())
+  subjectA5@1 (function: void Function())
 package:zuraffa_intents/tdd/001-intents-port/a6_subject.dart:
-  subject_a6@1 (function: void Function())
+  subjectA6@1 (function: void Function())
 package:zuraffa_intents/tdd/001-intents-port/a7_subject.dart:
-  subject_a7@1 (function: void Function())
+  subjectA7@1 (function: void Function())
 package:zuraffa_intents/tdd/001-intents-port/a8_subject.dart:
-  subject_a8@1 (function: void Function())
+  subjectA8@1 (function: void Function())
 package:zuraffa_intents/tdd/001-intents-port/u1_subject.dart:
-  subject_u1@1 (function: List<SharedAttachmentType> Function())
+  subjectU1@1 (function: List<SharedAttachmentType> Function())
 package:zuraffa_intents/tdd/001-intents-port/u2_subject.dart:
-  subject_u2 (function: SharedAttachment Function())
+  subjectU2 (function: SharedAttachment Function())
 package:zuraffa_intents/tdd/001-intents-port/u3_subject.dart:
-  subject_u3@1 (function: SharedAttachment Function())
+  subjectU3@1 (function: SharedAttachment Function())
 package:zuraffa_intents/tdd/001-intents-port/u4_subject.dart:
-  minimal_u4 (function: SharedMedia Function())
-  subject_u4 (function: SharedMedia Function())
+  minimalU4 (function: SharedMedia Function())
+  subjectU4 (function: SharedMedia Function())
 package:zuraffa_intents/tdd/001-intents-port/u5_subject.dart:
   attachmentType (function: SharedAttachmentType Function())
-  subject_u5@1 (function: SharedMedia Function())
+  subjectU5@1 (function: SharedMedia Function())
 package:zuraffa_intents/tdd/001-intents-port/u6_subject.dart:
-  subject_u6@1 (function: InMemoryShareIntentAdapter Function())
+  subjectU6@1 (function: InMemoryShareIntentAdapter Function())
 package:zuraffa_intents/tdd/001-intents-port/u7_subject.dart:
-  subject_u7@1 (function: InMemoryShareIntentAdapter Function())
+  subjectU7@1 (function: InMemoryShareIntentAdapter Function())
 package:zuraffa_intents/tdd/001-intents-port/u8_subject.dart:
-  subject_u8@1 (function: InMemoryShareIntentAdapter Function())
+  subjectU8@1 (function: InMemoryShareIntentAdapter Function())
 package:zuraffa_intents/tdd/001-intents-port/u9_subject.dart:
   failingPort (function: ShareIntentPort Function(AppFailure))
-  subject_u9@1 (function: ShareIntentService Function())
+  subjectU9@1 (function: ShareIntentService Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/a1_subject.dart:
-  subject_a1@2 (function: MethodChannelShareIntentPort Function())
+  subjectA1@2 (function: MethodChannelShareIntentPort Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/a2_subject.dart:
-  subject_a2@2 (function: MethodChannelShareIntentPort Function())
+  subjectA2@2 (function: MethodChannelShareIntentPort Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/a3_subject.dart:
-  subject_a3@2 (function: MethodChannelShareIntentPort Function())
+  subjectA3@2 (function: MethodChannelShareIntentPort Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/a4_subject.dart:
-  subject_a4@2 (function: MethodChannelShareIntentPort Function())
+  subjectA4@2 (function: MethodChannelShareIntentPort Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/a5_subject.dart:
-  subject_a5@2 (function: MethodChannelShareIntentPort Function())
+  subjectA5@2 (function: MethodChannelShareIntentPort Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/a6_subject.dart:
-  subject_a6@2 (function: IntentsModule Function())
+  subjectA6@2 (function: IntentsModule Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/a7_subject.dart:
-  subject_a7@2 (function: Map<String, String> Function())
+  subjectA7@2 (function: Map<String, String> Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/a8_subject.dart:
-  subject_a8@2 (function: String Function())
+  subjectA8@2 (function: String Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/u10_subject.dart:
-  subject_u10 (function: Map<String, String> Function())
+  subjectU10 (function: Map<String, String> Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/u1_subject.dart:
-  subject_u1@2 (function: Map<String, String> Function())
+  subjectU1@2 (function: Map<String, String> Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/u2_subject.dart:
-  attachment_u2 (function: SharedAttachment Function())
-  media_u2 (function: SharedMedia Function())
-  minimal_u2 (function: SharedMedia Function())
+  attachmentU2 (function: SharedAttachment Function())
+  mediaU2 (function: SharedMedia Function())
+  minimalU2 (function: SharedMedia Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/u3_subject.dart:
-  subject_u3@2 (function: ShareIntentsApiCodec Function())
+  subjectU3@2 (function: ShareIntentsApiCodec Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/u4_subject.dart:
-  encoded_u4 (function: Map<Object?, Object?> Function())
+  encodedU4 (function: Map<Object?, Object?> Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/u5_subject.dart:
-  subject_u5@2 (function: MethodChannelShareIntentPort Function())
+  subjectU5@2 (function: MethodChannelShareIntentPort Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/u6_subject.dart:
-  subject_u6@2 (function: MethodChannelShareIntentPort Function())
+  subjectU6@2 (function: MethodChannelShareIntentPort Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/u7_subject.dart:
-  subject_u7@2 (function: MethodChannelShareIntentPort Function())
+  subjectU7@2 (function: MethodChannelShareIntentPort Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/u8_subject.dart:
-  subject_u8@2 (function: MethodChannelShareIntentPort Function())
+  subjectU8@2 (function: MethodChannelShareIntentPort Function())
 package:zuraffa_intents/tdd/002-publishable-plugin/u9_subject.dart:
-  subject_u9@2 (function: ShareIntentService Function())
+  subjectU9@2 (function: ShareIntentService Function())
 package:zuraffa_intents/testing.dart:
   MockIntentsPort (class extends Object implements IntentsPort, final):
     new (constructor: MockIntentsPort Function({SharedMedia? initial, List<SharedMedia>? liveShares, MockScenarioPolicy policy = MockScenarioPolicy.happyPath, bool supported = true}))
@@ -677,26 +722,30 @@ package:zorphy_annotation/src/boundary.dart (^3.9.6):
   ZorphyBoundaryResult (referenced)
 package:zorphy_annotation/src/lens.dart (^3.9.6):
   ZorphyLens (referenced)
+package:zorphy_annotation/src/zorphy_entity_descriptor.dart (^3.9.6):
+  ZorphyValueDescriptor (referenced)
 package:zorphy_annotation/src/zorphy_field.dart (^3.9.6):
   ZorphyField (referenced)
 package:zorphy_annotation/src/zorphy_intent_descriptor.dart (^3.9.6):
   ZorphyIntentDescriptor (referenced)
 package:zorphy_annotation/src/zorphy_wire_mode.dart (^3.9.6):
   ZorphyWireMode (referenced)
-package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/durable/module/zfa_module.dart (^8.0.0-dev.51):
   ZfaBootstrapBuilder (referenced)
   ZfaModule (referenced)
-package:zuraffa_core/src/durable/store/zfa_type_registry.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/durable/store/zfa_type_registry.dart (^8.0.0-dev.51):
   ZfaTypeRegistry (referenced)
-package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/runtime/context/zfa_context.dart (^8.0.0-dev.51):
   ZfaContext (referenced)
-package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/runtime/failure/app_failure.dart (^8.0.0-dev.51):
   AppFailure (referenced)
-package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/runtime/failure/result.dart (^8.0.0-dev.51):
   Result (referenced)
-package:zuraffa_core/src/runtime/platform/zfa_platform_port.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/runtime/platform/zfa_platform_port.dart (^8.0.0-dev.51):
   ZfaPlatformPort (referenced)
-package:zuraffa_core/src/runtime/route/zfa_navigation_port.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/runtime/route/zfa_navigation_port.dart (^8.0.0-dev.51):
   ZfaNavigationPort (referenced)
-package:zuraffa_core/src/testing/mock_scenario_policy.dart (^8.0.0-dev.45):
+package:zuraffa_core/src/runtime/usecase/zfa_usecase.dart (^8.0.0-dev.51):
+  ZfaStreamUseCase (referenced)
+package:zuraffa_core/src/testing/mock_scenario_policy.dart (^8.0.0-dev.51):
   MockScenarioPolicy (see above)

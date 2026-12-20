@@ -13,7 +13,7 @@ void main() {
     test('U9 — Platform wiring — `ShareIntentService.platform()` MUST be a', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       // platform() binds the method-channel driver (optionally parameterized).
-      final platformDriven = subject.subject_u9();
+      final platformDriven = subject.subjectU9();
       expect(platformDriven.port, isA<MethodChannelShareIntentPort>());
       expect(
         ShareIntentService.platform(

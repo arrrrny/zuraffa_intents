@@ -22,7 +22,7 @@ void main() {
     test('A4 — the carrier fields', () {
       final Object? result = (() {
         try {
-          subject.subject_a4();
+          subject.subjectA4();
           return null;
         } on UnimplementedError catch (error) {
           return error;

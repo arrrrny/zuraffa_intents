@@ -22,7 +22,7 @@ void main() {
     test('A8 — the facade delegates each call and surfaces the error verbatim (never', () {
       final Object? result = (() {
         try {
-          subject.subject_a8();
+          subject.subjectA8();
           return null;
         } on UnimplementedError catch (error) {
           return error;

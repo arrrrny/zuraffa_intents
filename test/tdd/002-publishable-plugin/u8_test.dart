@@ -13,7 +13,7 @@ void main() {
     test('U8 — `sharedMediaStream` MUST be the `EventChannel', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       final binding = TestDefaultBinaryMessengerBinding.instance;
-      final port = subject.subject_u8();
+      final port = subject.subjectU8();
       const eventChannelName = 'dev.zuraffa.zuraffa_intents/sharedMediaStream';
 
       binding.defaultBinaryMessenger.setMockMethodCallHandler(

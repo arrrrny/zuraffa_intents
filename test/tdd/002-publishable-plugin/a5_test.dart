@@ -13,7 +13,7 @@ void main() {
     test('A5 — each receives every post-subscription native', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       final binding = TestDefaultBinaryMessengerBinding.instance;
-      final port = subject.subject_a5();
+      final port = subject.subjectA5();
       const eventChannelName = 'dev.zuraffa.zuraffa_intents/sharedMediaStream';
 
       binding.defaultBinaryMessenger.setMockMethodCallHandler(

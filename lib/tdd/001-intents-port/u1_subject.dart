@@ -8,14 +8,12 @@
 // implemented against the real entity surface — the behavior's
 // observable outcome is the vocabulary itself.
 //
-// The subject name is derived from the behavior id (`subject_u1`) and is
-// deliberately snake_cased — the generator KNOWS the name it emits, so
-// the lint its shape provably trips is suppressed here rather than
-// renaming the contract surface (issue #1035).
-// ignore_for_file: non_constant_identifier_names
+// The subject name is derived from the behavior id (`subjectU1`) in
+// lowerCamelCase so the generated surface is lint-clean without a
+// suppression (issue #1035).
 library;
 
 import 'package:zuraffa_intents/src/domain/entities/enums/shared_attachment_type.dart';
 
 /// Subject for behavior U1.
-List<SharedAttachmentType> subject_u1() => SharedAttachmentType.values;
+List<SharedAttachmentType> subjectU1() => SharedAttachmentType.values;

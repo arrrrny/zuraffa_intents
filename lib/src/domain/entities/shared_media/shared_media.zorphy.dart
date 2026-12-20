@@ -49,6 +49,9 @@ final class SharedMedia implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
   static const SharedMediaLenses lenses = SharedMediaLenses();
 
+  static const ZorphyValueDescriptor<SharedMedia> descriptor =
+      _SharedMediaDescriptor._();
+
   static const String attachmentsPointer = '/attachments';
 
   static const String recipientIdentifiersPointer = '/recipientIdentifiers';
@@ -894,4 +897,89 @@ abstract final class SharedMediaFields {
 
   static SharedMedia _setSubject(SharedMedia root, String? value) =>
       root.copyWith(subject: value);
+}
+
+/// The reflection-free value descriptor for [SharedMedia] (arrrrny/zorphy#1167).
+final class _SharedMediaDescriptor
+    implements ZorphyValueDescriptor<SharedMedia> {
+  const _SharedMediaDescriptor._();
+
+  String get typeName {
+    return 'SharedMedia';
+  }
+
+  List<Field<SharedMedia, Object?>> get fields {
+    return [
+      Field<SharedMedia, Object?>(
+        'attachments',
+        (entity) => entity.attachments,
+        (entity, value) =>
+            entity.copyWith(attachments: value as List<SharedAttachment>?),
+      ),
+      Field<SharedMedia, Object?>(
+        'recipientIdentifiers',
+        (entity) => entity.recipientIdentifiers,
+        (entity, value) =>
+            entity.copyWith(recipientIdentifiers: value as List<String?>?),
+      ),
+      Field<SharedMedia, Object?>(
+        'conversationIdentifier',
+        (entity) => entity.conversationIdentifier,
+        (entity, value) =>
+            entity.copyWith(conversationIdentifier: value as String?),
+      ),
+      Field<SharedMedia, Object?>(
+        'content',
+        (entity) => entity.content,
+        (entity, value) => entity.copyWith(content: value as String?),
+      ),
+      Field<SharedMedia, Object?>(
+        'speakableGroupName',
+        (entity) => entity.speakableGroupName,
+        (entity, value) =>
+            entity.copyWith(speakableGroupName: value as String?),
+      ),
+      Field<SharedMedia, Object?>(
+        'serviceName',
+        (entity) => entity.serviceName,
+        (entity, value) => entity.copyWith(serviceName: value as String?),
+      ),
+      Field<SharedMedia, Object?>(
+        'senderIdentifier',
+        (entity) => entity.senderIdentifier,
+        (entity, value) => entity.copyWith(senderIdentifier: value as String?),
+      ),
+      Field<SharedMedia, Object?>(
+        'imageFilePath',
+        (entity) => entity.imageFilePath,
+        (entity, value) => entity.copyWith(imageFilePath: value as String?),
+      ),
+      Field<SharedMedia, Object?>(
+        'subject',
+        (entity) => entity.subject,
+        (entity, value) => entity.copyWith(subject: value as String?),
+      ),
+    ];
+  }
+
+  Map<String, Object?> toWire(SharedMedia entity) {
+    return entity.toWire();
+  }
+
+  ZorphyBoundaryResult<SharedMedia> fromWire(
+    Map<String, Object?> raw, {
+    ZorphyWireMode mode = ZorphyWireMode.tolerant,
+  }) {
+    return SharedMedia.fromWire(raw, mode: mode);
+  }
+
+  Field<SharedMedia, Object?>? fieldByPath(String jsonPointer) {
+    final name = jsonPointer.startsWith('/')
+        ? jsonPointer.substring(1)
+        : jsonPointer;
+    for (final field in fields) {
+      if (field.name == name) return field;
+    }
+    return null;
+  }
 }

@@ -11,7 +11,7 @@ import 'package:zuraffa_intents/tdd/002-publishable-plugin/u10_subject.dart'
 void main() {
   group('U10 (FR-010, native consistency)', () {
     test('U10 — Native port consistency — the ported native trees', () {
-      final dart = subject.subject_u10();
+      final dart = subject.subjectU10();
       expect(
         dart['event'],
         isNotEmpty,

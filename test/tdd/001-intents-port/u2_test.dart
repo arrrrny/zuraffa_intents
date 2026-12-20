@@ -26,7 +26,7 @@ void main() {
       () {
         final result = (() {
           try {
-            return subject.subject_u2();
+            return subject.subjectU2();
           } on UnimplementedError catch (error) {
             return error;
           }
@@ -50,7 +50,7 @@ void main() {
           base.type,
           reason: 'path-only copyWith preserves type',
         );
-        final twin = subject.subject_u2();
+        final twin = subject.subjectU2();
         expect(base, twin, reason: 'same path + type => equal');
         expect(base.hashCode, twin.hashCode);
         expect(base, isNot(typeOnly));

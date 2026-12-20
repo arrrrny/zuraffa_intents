@@ -15,7 +15,7 @@ void main() {
     test(
       'A8 — `pubspec.yaml` declares the plugin for exactly android, ios,',
       () {
-        final pubspec = subject.subject_a8();
+        final pubspec = subject.subjectA8();
         expect(pubspec, contains("name: zuraffa_intents"));
         expect(pubspec, contains('dev.zuraffa.zuraffa_intents'));
         expect(pubspec, contains(' ZuraffaIntentsPlugin'));

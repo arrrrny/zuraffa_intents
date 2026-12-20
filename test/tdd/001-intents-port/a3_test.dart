@@ -22,7 +22,7 @@ void main() {
     test('A3 — it returns `null`', () {
       final Object? result = (() {
         try {
-          subject.subject_a3();
+          subject.subjectA3();
           return null;
         } on UnimplementedError catch (error) {
           return error;

@@ -418,8 +418,8 @@ void main() {
         serviceName: 'PrivateService',
         subject: 'private-subject',
       );
-      final projection = ShareUiProjection.incoming(media);
-      final json = projection.toJson();
+      final projection = incomingShareUiProjection(media);
+      final json = projection.toWire();
       final encoded = json.toString();
 
       expect(json['attachmentCount'], 1);

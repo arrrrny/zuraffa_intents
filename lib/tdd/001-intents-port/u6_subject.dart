@@ -7,12 +7,11 @@
 // Hand step (U6:hand): the subject exposes the real in-memory port —
 // the behavior's observable outcomes live on ShareIntentPort.
 //
-// The subject name is derived from the behavior id (`subject_u6`) and is
-// deliberately snake_cased (issue #1035).
-// ignore_for_file: non_constant_identifier_names
+// The subject name is derived from the behavior id (`subjectU6`) and is
+// in lowerCamelCase so the generated surface is lint-clean (issue #1035).
 library;
 
 import 'package:zuraffa_intents/src/data/intents/in_memory_share_intent_adapter.dart';
 
 /// Subject for behavior U6.
-InMemoryShareIntentAdapter subject_u6() => InMemoryShareIntentAdapter();
+InMemoryShareIntentAdapter subjectU6() => InMemoryShareIntentAdapter();

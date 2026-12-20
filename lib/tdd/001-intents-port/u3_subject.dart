@@ -8,16 +8,15 @@
 // real entity surface — the behavior's observable outcome is the JSON
 // round trip.
 //
-// The subject name is derived from the behavior id (`subject_u3`) and is
-// deliberately snake_cased (issue #1035).
-// ignore_for_file: non_constant_identifier_names
+// The subject name is derived from the behavior id (`subjectU3`) and is
+// in lowerCamelCase so the generated surface is lint-clean (issue #1035).
 library;
 
 import 'package:zuraffa_intents/src/domain/entities/enums/shared_attachment_type.dart';
 import 'package:zuraffa_intents/src/domain/entities/shared_attachment/shared_attachment.dart';
 
 /// Subject for behavior U3.
-SharedAttachment subject_u3() => SharedAttachment.fromTrusted(
+SharedAttachment subjectU3() => SharedAttachment.fromTrusted(
   path: '/tmp/clip.mp4',
   type: SharedAttachmentType.video,
 );

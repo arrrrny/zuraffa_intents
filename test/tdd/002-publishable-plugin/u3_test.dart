@@ -18,7 +18,7 @@ void main() {
     test(
       'U3 — The wire codec MUST be a `StandardMessageCodec` subclass that',
       () {
-        final codec = subject.subject_u3();
+        final codec = subject.subjectU3();
         expect(codec, isA<StandardMessageCodec>());
 
         final media = SharedMedia.fromTrusted(content: 'tagged');

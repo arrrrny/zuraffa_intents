@@ -18,7 +18,7 @@ import 'package:zuraffa_intents/tdd/001-intents-port/u1_subject.dart'
 void main() {
   group('U1 (FR-001, SharedAttachmentType)', () {
     test('U1 — `SharedAttachmentType` MUST expose exactly the four share', () {
-      final values = subject.subject_u1();
+      final values = subject.subjectU1();
       expect(values.map((t) => t.name).toList(), [
         'image',
         'video',
