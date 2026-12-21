@@ -1,3 +1,7 @@
+## 8.0.0-dev.58 - 2026-12-21
+
+- Mono-version fleet alignment to 8.0.0-dev.58; internal dependencies refreshed; xml override 7.1.0.
+
 ## 8.0.0-dev.51 - 2026-12-20
 
 8.0.0-dev.51: fleet mono-version alignment, plus the v8-gap hardening of the
