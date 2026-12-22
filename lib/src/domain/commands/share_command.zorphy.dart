@@ -2481,3 +2481,53 @@ class ShareFilesCommandWireFixtures {
     return maps;
   }
 }
+
+final class ShareCommandWireCodecs {
+  ShareCommandWireCodecs._();
+
+  static final ZorphyWireCodecTable<ShareCommand> table =
+      ZorphyWireCodecTable<ShareCommand>(<ZorphyWireCodecEntry<ShareCommand>>[
+        ZorphyWireCodecEntry<ShareCommand>(
+          typeName: 'receive_initial_share_command',
+          matches: (Object? value) => value is ReceiveInitialShareCommand,
+          encode: (ShareCommand value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              ReceiveInitialShareCommand.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<ShareCommand>(
+          typeName: 'reset_initial_share_command',
+          matches: (Object? value) => value is ResetInitialShareCommand,
+          encode: (ShareCommand value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              ResetInitialShareCommand.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<ShareCommand>(
+          typeName: 'watch_shares_command',
+          matches: (Object? value) => value is WatchSharesCommand,
+          encode: (ShareCommand value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              WatchSharesCommand.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<ShareCommand>(
+          typeName: 'record_sent_message_command',
+          matches: (Object? value) => value is RecordSentMessageCommand,
+          encode: (ShareCommand value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              RecordSentMessageCommand.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<ShareCommand>(
+          typeName: 'share_text_command',
+          matches: (Object? value) => value is ShareTextCommand,
+          encode: (ShareCommand value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              ShareTextCommand.fromWire(wire).valueOrNull,
+        ),
+        ZorphyWireCodecEntry<ShareCommand>(
+          typeName: 'share_files_command',
+          matches: (Object? value) => value is ShareFilesCommand,
+          encode: (ShareCommand value) => value.toWire(),
+          decode: (Map<String, Object?> wire) =>
+              ShareFilesCommand.fromWire(wire).valueOrNull,
+        ),
+      ]);
+}
