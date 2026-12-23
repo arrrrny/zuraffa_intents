@@ -233,7 +233,26 @@ jobs:
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
 
       - name: zfa tdd verify --branch
-        run: zfa tdd verify --branch --base "origin/${{ github.base_ref }}"
+        run: |
+          set -euo pipefail
+          if [ -n "${{ github.base_ref }}" ]; then
+            # Pull request: audit the branch against the PR's base.
+            base="origin/${{ github.base_ref }}"
+          else
+            # Push: audit what the push added, exactly like the mutation job.
+            # `github.base_ref` is empty here, so the old `origin/` never
+            # resolved and reddened master on every push.
+            base="${{ github.event.before }}"
+            if [ -z "$base" ] || printf '%s' "$base" | grep -qE '^0+$' \
+              || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+              base="$(git rev-parse HEAD^ 2>/dev/null || echo '')"
+            fi
+          fi
+          if [ -z "$base" ]; then
+            echo 'tdd verify: no base commit to audit against (single-commit history)'
+            exit 0
+          fi
+          zfa tdd verify --branch --base "$base"
 
   # Line-coverage floor over this package's own lib/, on the shared zci engine.
   # The floor is calibrated in coverage-floor.txt (a bare number is the
