@@ -1678,11 +1678,12 @@ final class ShareFilesCommand
         ZorphyIntentDigestible,
         ShareCommand {
   ShareFilesCommand({
-    required this.files,
-    required this.mimeHints,
+    required List<String> files,
+    required Map<String, String> mimeHints,
     this.subject,
     required this.commandId,
-  });
+  }) : files = List<String>.unmodifiable(files),
+       mimeHints = Map<String, String>.unmodifiable(mimeHints);
 
   final List<String> files;
 
