@@ -43,7 +43,7 @@ dependency.
 
 ```yaml
 dependencies:
-  zuraffa_intents: ^8.0.0-dev.37
+  zuraffa_intents: ^8.0.0-dev.66
 ```
 
 ```dart

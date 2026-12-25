@@ -1,7 +1,7 @@
 name: zuraffa_intents_example
 description: "A fully working share-intents demo: receive the boot-time initial share, follow the live share stream, and record sent-message suggestions on android, ios and macos."
 publish_to: 'none'
-version: 8.0.0-dev.63
+version: 8.0.0-dev.66
 
 environment:
   sdk: ^3.13.2
@@ -21,3 +21,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+# Fleet dev policy: xml pinned to the latest release; sibling fleet
+# checkouts resolve not-yet-published constraints locally.
+# dependency_overrides are stripped on publish.
+dependency_overrides:
+  xml: 7.2.0
