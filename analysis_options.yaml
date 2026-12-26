@@ -12,13 +12,25 @@
 # The core lints are also what is used by pub.dev for scoring packages.
 
 analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
   exclude:
+    # Build outputs.
     - build/**
+    # Native platform folders are analyzed by their own toolchains, not Dart.
     - android/**
     - ios/**
     - windows/**
     - macos/**
     - linux/**
+    # Generated code: zorphy entities/commands and build_runner output are
+    # regenerated, never hand-edited or silenced by analyzer settings.
+    - "**/*.g.dart"
+    - "**/*.zorphy.dart"
+    - "**/*.zorphy2.dart"
+    - "**/*.g.theme.dart"
 include: package:lints/recommended.yaml
 
 # Uncomment the following section to specify additional rules.
@@ -31,7 +43,7 @@ include: package:lints/recommended.yaml
 #   exclude:
 #     - path/to/excluded/files/**
 
-# For more information about the core and recommended set of lints, see
+# For more information about configuring this file, see
 # https://dart.dev/go/core-lints
 
 # For additional information about configuring this file, see
