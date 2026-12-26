@@ -66,28 +66,30 @@ flutter:
       expect(result.exitCode, 0, reason: result.output);
     });
 
-    test('fails for a dependency_overrides path that escapes the repo',
-        () async {
-      // `dependency_overrides:` is the section `update_fleet.sh` actually
-      // appends to, so the escape guard must be pinned there too.
-      final root = await _fixture(<String, String>{
-        'pubspec.yaml': _pubspec('fixture'),
-        'example/pubspec.yaml': _pubspec(
-          'fixture_example',
-          extra: '''
+    test(
+      'fails for a dependency_overrides path that escapes the repo',
+      () async {
+        // `dependency_overrides:` is the section `update_fleet.sh` actually
+        // appends to, so the escape guard must be pinned there too.
+        final root = await _fixture(<String, String>{
+          'pubspec.yaml': _pubspec('fixture'),
+          'example/pubspec.yaml': _pubspec(
+            'fixture_example',
+            extra: '''
 dependency_overrides:
   zuraffa:
     path: ../../zuraffa
 ''',
-        ),
-      });
+          ),
+        });
 
-      final result = await _run(root);
+        final result = await _run(root);
 
-      expect(result.exitCode, isNot(0));
-      expect(result.output, contains('example/pubspec.yaml'));
-      expect(result.output, contains('outside the repo'));
-    });
+        expect(result.exitCode, isNot(0));
+        expect(result.output, contains('example/pubspec.yaml'));
+        expect(result.output, contains('outside the repo'));
+      },
+    );
 
     test('fails for an in-repo target that does not exist', () async {
       // example/ + `path: ../zuraffa` stays inside the repo but the target is

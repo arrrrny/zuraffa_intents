@@ -24,6 +24,17 @@ env:
   FLUTTER_CHANNEL: stable
 
 jobs:
+  # Standardized gate (issue #48): the federated-plugin gate from the shared
+  # zuraffa_ci engine, pinned to the v1.5.7 commit so an engine release cannot
+  # change this repo's gate unnoticed. It runs the manifest contract (analyze,
+  # format, manifest-check, file-length-check) and the workspace operations;
+  # every repo-specific job below stays alongside it.
+  federated:
+    name: federated plugin gate (reusable-federated-plugin @ v1.5.7)
+    uses: arrrrny/zuraffa_ci/.github/workflows/reusable-federated-plugin.yml@b104cb46db9ba942a1c5b1728276f7532f0b2d0f # v1.5.7
+    with:
+      test-concurrency: 2
+
   test:
     timeout-minutes: 60
     strategy:
