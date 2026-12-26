@@ -2,7 +2,7 @@
 // overrides (`zuraffa: path: ../zuraffa`) that only exist on a developer
 // checkout. In CI they fail `flutter pub get`, so one alignment commit reds
 // the base for every PR after it (#15, #16, #17, #25, #26, #27). The guard in
-// `.github/workflows/test.yml` runs `scripts/check_path_deps.py` BEFORE
+// `.github/workflows/ci.yml` runs `scripts/check_path_deps.py` BEFORE
 // `flutter pub get`; these tests pin that script's contract against throwaway
 // fixture trees.
 import 'dart:io';
