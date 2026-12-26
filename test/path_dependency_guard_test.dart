@@ -2,7 +2,7 @@
 // overrides (`zuraffa: path: ../zuraffa`) that only exist on a developer
 // checkout. In CI they fail `flutter pub get`, so one alignment commit reds
 // the base for every PR after it (#15, #16, #17, #25, #26, #27). The guard in
-// `.github/workflows/test.yml` runs `scripts/check_path_deps.py` BEFORE
+// `.github/workflows/ci.yml` runs `scripts/check_path_deps.py` BEFORE
 // `flutter pub get`; these tests pin that script's contract against throwaway
 // fixture trees.
 import 'dart:io';
@@ -66,28 +66,30 @@ flutter:
       expect(result.exitCode, 0, reason: result.output);
     });
 
-    test('fails for a dependency_overrides path that escapes the repo',
-        () async {
-      // `dependency_overrides:` is the section `update_fleet.sh` actually
-      // appends to, so the escape guard must be pinned there too.
-      final root = await _fixture(<String, String>{
-        'pubspec.yaml': _pubspec('fixture'),
-        'example/pubspec.yaml': _pubspec(
-          'fixture_example',
-          extra: '''
+    test(
+      'fails for a dependency_overrides path that escapes the repo',
+      () async {
+        // `dependency_overrides:` is the section `update_fleet.sh` actually
+        // appends to, so the escape guard must be pinned there too.
+        final root = await _fixture(<String, String>{
+          'pubspec.yaml': _pubspec('fixture'),
+          'example/pubspec.yaml': _pubspec(
+            'fixture_example',
+            extra: '''
 dependency_overrides:
   zuraffa:
     path: ../../zuraffa
 ''',
-        ),
-      });
+          ),
+        });
 
-      final result = await _run(root);
+        final result = await _run(root);
 
-      expect(result.exitCode, isNot(0));
-      expect(result.output, contains('example/pubspec.yaml'));
-      expect(result.output, contains('outside the repo'));
-    });
+        expect(result.exitCode, isNot(0));
+        expect(result.output, contains('example/pubspec.yaml'));
+        expect(result.output, contains('outside the repo'));
+      },
+    );
 
     test('fails for an in-repo target that does not exist', () async {
       // example/ + `path: ../zuraffa` stays inside the repo but the target is

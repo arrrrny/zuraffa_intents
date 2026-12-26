@@ -9,10 +9,11 @@ import 'package:zuraffa_intents/zuraffa_intents.dart';
 import 'package:zuraffa_intents_example/main.dart';
 
 void main() {
-  testWidgets('the full share-intents flow works end to end',
-      (tester) async {
+  testWidgets('the full share-intents flow works end to end', (tester) async {
     final adapter = InMemoryShareIntentAdapter();
-    final app = ShareIntentsApp(initialService: ShareIntentService(port: adapter));
+    final app = ShareIntentsApp(
+      initialService: ShareIntentService(port: adapter),
+    );
     await tester.pumpWidget(app);
 
     // Boot: nothing stored yet on a fresh driver.
@@ -39,13 +40,20 @@ void main() {
       find.byKey(const Key('record-button')),
       160,
       scrollable: find
-          .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
           .first,
     );
     await tester.enterText(
-        find.byKey(const Key('field-conversation-image')), '/tmp/mom.png');
+      find.byKey(const Key('field-conversation-image')),
+      '/tmp/mom.png',
+    );
     await tester.enterText(
-        find.byKey(const Key('field-service-name')), 'iMessage');
+      find.byKey(const Key('field-service-name')),
+      'iMessage',
+    );
     // Dismiss the test keyboard so it does not occlude the record button.
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump();
@@ -58,8 +66,9 @@ void main() {
     expect(adapter.sentMessageRecords.single.serviceName, 'iMessage');
   });
 
-  testWidgets('a missing native half surfaces as a channel-error banner',
-      (tester) async {
+  testWidgets('a missing native half surfaces as a channel-error banner', (
+    tester,
+  ) async {
     // A port whose channel no native answers: getInitialSharedMedia maps
     // the null reply to PlatformException(code: channel-error) — the app
     // must surface it verbatim instead of crashing.
@@ -69,14 +78,15 @@ void main() {
     // channel-error.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockDecodedMessageHandler<Object?>(
-      const BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.ZuraffaIntentsApi.getInitialSharedMedia',
-        ShareIntentsApiCodec(),
-      ),
-      (message) async => null,
-    );
+          const BasicMessageChannel<Object?>(
+            'dev.flutter.pigeon.ZuraffaIntentsApi.getInitialSharedMedia',
+            ShareIntentsApiCodec(),
+          ),
+          (message) async => null,
+        );
     await tester.pumpWidget(
-        ShareIntentsApp(initialService: ShareIntentService.platform()));
+      ShareIntentsApp(initialService: ShareIntentService.platform()),
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('error-banner')), findsOneWidget);
     expect(find.textContaining('channel-error'), findsOneWidget);

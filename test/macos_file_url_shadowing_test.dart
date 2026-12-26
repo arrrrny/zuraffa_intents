@@ -78,7 +78,9 @@ void main() {
       );
       expect(
         source,
-        contains('continuation.resume(returning: self.copySharedFile(at: tempURL'),
+        contains(
+          'continuation.resume(returning: self.copySharedFile(at: tempURL',
+        ),
         reason:
             'the App Group copy must happen inside the loadFileRepresentation '
             'completion — the provider-vended URL is only valid until the '
