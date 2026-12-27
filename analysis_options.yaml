@@ -11,6 +11,9 @@
 # (the recommended set includes the core lints).
 # The core lints are also what is used by pub.dev for scoring packages.
 
+# Document every // ignore: directive (issue #50); the repo carries none today.
+document_ignores: true
+
 analyzer:
   language:
     strict-casts: true
