@@ -70,8 +70,10 @@ void main() {
     tester,
   ) async {
     // A port whose channel no native answers: getInitialSharedMedia maps
-    // the null reply to PlatformException(code: channel-error) — the app
-    // must surface it verbatim instead of crashing.
+    // the null reply to the canonical channel-error AppFailure (code
+    // intents.channel_error, message 'Unable to establish connection on
+    // channel.' — pinned by U28) and the app surfaces it as the banner
+    // instead of crashing.
     TestWidgetsFlutterBinding.ensureInitialized();
     // On a device whose native half is missing, the channel replies null;
     // replicate that exactly so the port maps it to the canonical
@@ -89,6 +91,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('error-banner')), findsOneWidget);
-    expect(find.textContaining('channel-error'), findsOneWidget);
+    // The banner carries the canonical channel-error message (U28-pinned);
+    // the hyphenated 'channel-error' PlatformException code is an internal
+    // detail the port normalizes to the AppFailure above.
+    expect(
+      find.textContaining('Unable to establish connection on channel.'),
+      findsOneWidget,
+    );
   });
 }
