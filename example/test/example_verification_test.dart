@@ -2,6 +2,8 @@
 // (all 59 primary symbols across zuraffa_intents.dart and testing.dart) offline.
 library;
 
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuraffa_core/zuraffa_core.dart';
@@ -448,6 +450,66 @@ void main() {
 
     // ignore: avoid_print
     print('[PASS] REQ-11: testing.dart barrel & MockScenarioPolicy');
+  });
+
+  test('REQ-12: Example app audit fixes & full-flow verification', () {
+    // The end-to-end full flow lives in widget_test.dart (flow +
+    // channel-error banner). This test asserts the audit fixes REQ-12
+    // records are actually present, so the REQ-12 PASS line is real:
+    //  - example/pubspec.yaml sdk floor >= 3.14.0 (satisfies zuraffa_core ^3.14.0)
+    //  - example/lib/main.dart surfaces IntentsFailure code+message in the banner
+    // Locate the example package root by ascending from the cwd so the
+    // assertions do not depend on the invocation directory.
+    var root = Directory.current;
+    while (true) {
+      final candidate = File('${root.path}/pubspec.yaml');
+      if (candidate.existsSync() &&
+          candidate.readAsStringSync().contains(
+            'name: zuraffa_intents_example',
+          )) {
+        break;
+      }
+      if (root.parent.path == root.path) {
+        fail(
+          'could not locate the example package (zuraffa_intents_example) from ${Directory.current.path}',
+        );
+      }
+      root = root.parent;
+    }
+    final pubspec = File('${root.path}/pubspec.yaml').readAsStringSync();
+    final main = File('${root.path}/lib/main.dart').readAsStringSync();
+
+    final sdk = RegExp(r'sdk:\s*\^(\d+)\.(\d+)\.(\d+)').firstMatch(pubspec);
+    expect(
+      sdk,
+      isNotNull,
+      reason: 'example/pubspec.yaml must declare an sdk floor',
+    );
+    final maj = int.parse(sdk!.group(1)!);
+    final min = int.parse(sdk.group(2)!);
+    final pat = int.parse(sdk.group(3)!);
+    expect(
+      maj > 3 || (maj == 3 && min > 14) || (maj == 3 && min == 14 && pat >= 0),
+      isTrue,
+      reason: 'example sdk floor must be >= 3.14.0 to satisfy zuraffa_core',
+    );
+
+    expect(
+      main.contains('errorOrNull!.code'),
+      isTrue,
+      reason: 'banner must surface the failure code',
+    );
+    expect(
+      main.contains('errorOrNull!.message'),
+      isTrue,
+      reason: 'banner must surface the failure message',
+    );
+    expect(
+      main.contains("Key('error-banner')"),
+      isTrue,
+      reason: 'banner must be rendered',
+    );
+
     // ignore: avoid_print
     print('[PASS] REQ-12: Example app audit fixes & full-flow verification');
     // ignore: avoid_print

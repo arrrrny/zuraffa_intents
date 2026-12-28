@@ -95,7 +95,7 @@ flutter test --concurrency=2 test/widget_test.dart test/example_verification_tes
 | REQ-09 | `zuraffa_intents` / `zuraffa_intents.dart` | Wire Constants, Codec & Quirk | 4 `k*Channel`, 3 `k*Tag`, `ShareIntentsApiCodec`, `defaultIsAppleLikeUriPath`, `sharedAttachmentWireMap`, `sharedMediaWireMap`, `decodeSharedMedia` | Tags 128/129/130 round-trip, plain-map decode, Apple URI decode quirk | PASS |
 | REQ-10 | `zuraffa_intents` / `zuraffa_intents.dart` | Platform Drivers & Service | `MethodChannelShareIntentPort`, `SharePlusShareSenderPort`, `ZuraffaIntentsPlatform`, `MethodChannelZuraffaIntentsPlatform`, `ShareIntentService` | Fake messenger round-trip, unsupported platform failure, service wiring | PASS |
 | REQ-11 | `zuraffa_intents` / `testing.dart` | Testing Barrel & Scenarios | `MockIntentsPort`, `ShareFixtures`, `MockScenarioPolicy` | Deterministic fixtures; all 5 scenario policies (`happyPath`..`cancelled`) | PASS |
-| REQ-12 | `zuraffa_intents` / `example/` | Example Audit Fixes & Widget Flow | `example/pubspec.yaml`, `example/README.md`, `example/test/widget_test.dart` | Aligned `zuraffa_core`, updated README, `check_path_deps.py` + tests pass | PASS |
+| REQ-12 | `zuraffa_intents` / `example/` | Example Audit Fixes & Widget Flow | `example/pubspec.yaml`, `example/lib/main.dart`, `example/README.md`, `example/test/widget_test.dart` | Aligned `zuraffa_core`, updated README, `check_path_deps.py` + tests pass | PASS |
 
 ### REQ-01: Core Share Entities & `SharedAttachmentType` Zorphy Archetypes
 
@@ -240,7 +240,7 @@ flutter test --concurrency=2 test/widget_test.dart test/example_verification_tes
 ### REQ-12: Example App Audit Fixes & Full-Flow Verification
 
 - **Package & Barrel(s)**: `zuraffa_intents` — `example/`
-- **Target Example File(s)**: `example/pubspec.yaml`, `example/README.md`, `example/test/widget_test.dart`, `example/test/example_verification_test.dart`
+- **Target Example File(s)**: `example/pubspec.yaml`, `example/lib/main.dart`, `example/README.md`, `example/test/widget_test.dart`, `example/test/example_verification_test.dart`
 - **Public Surface Covered**: Full `ShareIntentsApp` UI flow + pub.dev example metadata + `scripts/check_path_deps.py`
 - **Scenario to Implement**: Align stale `zuraffa_core: ^8.0.0-dev.51` in `example/pubspec.yaml`, replace legacy `PlatformException` mentions in `example/README.md` with `AppFailure` / `IntentsFailure`, document outbound send, module, use cases, projections, and `testing.dart`, run `python3 scripts/check_path_deps.py`, and run both `test/widget_test.dart` and `test/example_verification_test.dart` under `flutter test --concurrency=2`.
 - **Assertions Required**:
