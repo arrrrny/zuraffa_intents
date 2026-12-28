@@ -103,14 +103,19 @@ class _ShareIntentsPageState extends State<ShareIntentsPage> {
     final result = await _service.getInitialSharedMedia(_context);
     setState(() {
       _initialShare = result.valueOrNull;
-      _error = result.errorOrNull?.message;
+      _error = result.errorOrNull == null
+          ? null
+          : '${result.errorOrNull!.code}: ${result.errorOrNull!.message}';
     });
   }
 
   Future<void> _resetInitialShare() async {
     final reset = await _service.resetInitialSharedMedia(_context);
     if (reset.errorOrNull != null) {
-      setState(() => _error = reset.errorOrNull!.message);
+      setState(
+        () => _error =
+            '${reset.errorOrNull!.code}: ${reset.errorOrNull!.message}',
+      );
       return;
     }
     await _readInitialShare();
@@ -129,7 +134,10 @@ class _ShareIntentsPageState extends State<ShareIntentsPage> {
       context: _context,
     );
     if (result.errorOrNull != null) {
-      setState(() => _error = result.errorOrNull!.message);
+      setState(
+        () => _error =
+            '${result.errorOrNull!.code}: ${result.errorOrNull!.message}',
+      );
       return;
     }
     setState(() => _error = null);

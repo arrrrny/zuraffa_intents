@@ -89,6 +89,6 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('error-banner')), findsOneWidget);
-    expect(find.textContaining('channel-error'), findsOneWidget);
+    expect(find.textContaining('intents.channel_error'), findsOneWidget);
   });
 }
