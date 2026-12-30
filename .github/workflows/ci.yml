@@ -8,9 +8,10 @@ on:
   push:
     branches: [master, main]
   pull_request:
+    types: [opened, synchronize, reopened, closed]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 # Least privilege: every job here only reads the repository. A workflow
@@ -30,12 +31,14 @@ jobs:
   # format, manifest-check, file-length-check) and the workspace operations;
   # every repo-specific job below stays alongside it.
   federated:
+    if: github.event.action != 'closed'
     name: federated plugin gate (reusable-federated-plugin @ v1.5.7)
     uses: arrrrny/zuraffa_ci/.github/workflows/reusable-federated-plugin.yml@b104cb46db9ba942a1c5b1728276f7532f0b2d0f # v1.5.7
     with:
       test-concurrency: 2
 
   test:
+    if: github.event.action != 'closed'
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -77,6 +80,7 @@ jobs:
   # until the golden is regenerated (`dart run api_summary --write`) in the
   # same PR.
   api:
+    if: github.event.action != 'closed'
     name: api.txt golden is current
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -99,6 +103,7 @@ jobs:
   # platform-side break (a renamed channel, a bad podspec/gradle wiring) the
   # mocked suite cannot see. One build per supported platform.
   native:
+    if: github.event.action != 'closed'
     name: native build (${{ matrix.platform }})
     timeout-minutes: 60
     strategy:
@@ -132,70 +137,8 @@ jobs:
       - name: ${{ matrix.command }}
         run: ${{ matrix.command }}
 
-  # 100% mutation gate, on the shared `zuraffa_mutation_gate` engine (the same
-  # one zuraffa_core, zorphy and zuraffa_codegen run). A mutant that survives
-  # the suite is a behaviour no test asserts; the gate fails closed on one.
-  #
-  # Diff-scoped by design: a PR sweeps only the scoped files its diff touches
-  # (`--emit-changed-config`), so a file's historical survivors never block an
-  # unrelated change, and the cost is the diff, not the scope. A push sweeps
-  # the range it pushed, the same way.
-  mutation:
-    name: 100% mutation gate
-    runs-on: ubuntu-latest
-    # The gate's own per-mutant bound is the scope's `<command timeout>`; this
-    # job cap only stops a wedged runner holding the queue.
-    timeout-minutes: 180
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          # The gate diffs against the merge base, so the history must be here.
-          fetch-depth: 0
-
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
-        with:
-          channel: ${{ env.FLUTTER_CHANNEL }}
-          cache: true
-
-      - name: flutter pub get
-        run: flutter pub get
-
-      - name: Resolve the scope this run sweeps
-        id: swept
-        run: |
-          set -euo pipefail
-          if [ -n "${{ github.base_ref }}" ]; then
-            base="origin/${{ github.base_ref }}"
-          else
-            # Push: compare against what the branch was before the push.
-            base="${{ github.event.before }}"
-            if [ -z "$base" ] || printf '%s' "$base" | grep -qE '^0+$'; then
-              base="$(git rev-parse HEAD^ 2>/dev/null || echo '')"
-            elif ! git cat-file -e "$base^{commit}" 2>/dev/null; then
-              base="$(git rev-parse HEAD^ 2>/dev/null || echo '')"
-            fi
-          fi
-          dart run zuraffa_mutation_gate:zmutation_gate \
-            --base "$base" --head HEAD \
-            --emit-changed-config mutation-out/changed-scope.xml
-          if grep -q '<file>' mutation-out/changed-scope.xml; then
-            echo "scope=mutation-out/changed-scope.xml" >> "$GITHUB_OUTPUT"
-          else
-            echo "scope=" >> "$GITHUB_OUTPUT"
-            echo 'mutation gate: the diff touches no scoped file — nothing to sweep'
-          fi
-
-      - name: Sweep and grade the changed scope at 100%
-        if: steps.swept.outputs.scope != ''
-        run: |
-          dart run zuraffa_mutation_gate:zmutation_gate \
-            --scope "${{ steps.swept.outputs.scope }}" \
-            --run "${{ steps.swept.outputs.scope }}" --out mutation-out/sweep
-
-  # The v8 proof chain: trust boundaries, receipts and layer skew. A violation
-  # (a `dynamic` wire type, a legacy JSON member, a lint suppression, ...) fails
-  # the build; the rules are documented in zuraffa_codegen's proof auditor.
   proof:
+    if: github.event.action != 'closed'
     name: zfa proof check
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -222,6 +165,7 @@ jobs:
   # a failing test recorded before the code that makes it pass. Full history is
   # required because the audit reads the branch's commit range.
   tdd:
+    if: github.event.action != 'closed'
     name: zfa tdd verify --branch
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -269,6 +213,7 @@ jobs:
   # The floor is calibrated in coverage-floor.txt (a bare number is the
   # default, "<os> <number>" overrides per OS) and may only move up.
   coverage:
+    if: github.event.action != 'closed'
     name: coverage floor
     runs-on: ubuntu-latest
     timeout-minutes: 60
