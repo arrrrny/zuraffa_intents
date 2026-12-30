@@ -434,15 +434,15 @@ final class SharedMedia implements ZorphyValueBase, ZorphyBoundedWireEncodable {
 
 abstract interface class SharedMediaCopyWith {
   SharedMedia call({
-    List<SharedAttachment>? attachments,
-    List<String?>? recipientIdentifiers,
-    String? conversationIdentifier,
-    String? content,
-    String? speakableGroupName,
-    String? serviceName,
-    String? senderIdentifier,
-    String? imageFilePath,
-    String? subject,
+    Object? attachments = _sentinel,
+    Object? recipientIdentifiers = _sentinel,
+    Object? conversationIdentifier = _sentinel,
+    Object? content = _sentinel,
+    Object? speakableGroupName = _sentinel,
+    Object? serviceName = _sentinel,
+    Object? senderIdentifier = _sentinel,
+    Object? imageFilePath = _sentinel,
+    Object? subject = _sentinel,
   });
 }
 
