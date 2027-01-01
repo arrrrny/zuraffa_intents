@@ -155,7 +155,7 @@ jobs:
 
       - name: Install the zfa CLI
         run: |
-          dart pub global activate zuraffa_codegen 8.0.0-dev.52
+          dart pub global activate zuraffa_codegen 8.0.0-dev.71
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
 
       - name: zfa proof check
@@ -184,7 +184,7 @@ jobs:
 
       - name: Install the zfa CLI
         run: |
-          dart pub global activate zuraffa_codegen 8.0.0-dev.52
+          dart pub global activate zuraffa_codegen 8.0.0-dev.71
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
 
       - name: zfa tdd verify --branch
