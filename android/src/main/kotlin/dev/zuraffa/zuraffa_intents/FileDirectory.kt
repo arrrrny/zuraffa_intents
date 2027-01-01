@@ -114,12 +114,17 @@ object FileDirectory {
                 targetFile = File(context.cacheDir, getUniqueFileName(baseFileName))
             }
             val uri = selectionArgs?.let { args -> uri.buildUpon().appendPath(args.first()).build() } ?: uri
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                FileOutputStream(targetFile).use { fileOut ->
-                    input.copyTo(fileOut)
+            val input = context.contentResolver.openInputStream(uri) ?: return null
+            return try {
+                input.use { stream ->
+                    FileOutputStream(targetFile).use { fileOut -> stream.copyTo(fileOut) }
                 }
+                targetFile.path
+            } catch (e: Exception) {
+                Log.e("FileDirectory", "Failed to copy ${uri} to cache: ${e.localizedMessage}")
+                targetFile.delete()
+                null
             }
-            return targetFile.path
         }
 
         var cursor: Cursor? = null
