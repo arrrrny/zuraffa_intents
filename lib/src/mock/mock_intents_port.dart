@@ -33,8 +33,8 @@ final class MockIntentsPort implements IntentsPort {
     List<SharedMedia>? liveShares,
     this.supported = true,
   }) : _pending = identical(initial, _unsetInitial)
-         ? ShareFixtures.incomingText()
-         : initial as SharedMedia?,
+           ? ShareFixtures.incomingText()
+           : initial as SharedMedia?,
        _live = List<SharedMedia>.of(liveShares ?? ShareFixtures.liveShares()) {
     _controller = StreamController<SharedMedia>.broadcast(
       onListen: () {
