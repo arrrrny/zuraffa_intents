@@ -497,6 +497,68 @@ void main() {
     });
   });
 
+  group('unsupported platform host', () {
+    test('every inbound operation short-circuits with unsupportedPlatform '
+        'without touching the inbound driver', () async {
+      final inbound = _ScriptedInbound();
+      final platform = MethodChannelZuraffaIntentsPlatform(
+        inbound: inbound,
+        outbound: _RecordingOutbound(),
+        supported: false,
+      );
+      final context = ZfaContext.root();
+
+      final initial = await platform.getInitialSharedMedia(context);
+      expect(initial.isErr, isTrue);
+      expect(
+        initial.errorOrNull!.code,
+        IntentsFailureCodes.unsupportedPlatform,
+      );
+
+      final reset = await platform.resetInitialSharedMedia(context);
+      expect(reset.isErr, isTrue);
+      expect(reset.errorOrNull!.code, IntentsFailureCodes.unsupportedPlatform);
+
+      final recorded = await platform.recordSentMessage(
+        conversationIdentifier: 'conv-1',
+        conversationName: 'Conversation 1',
+        context: context,
+      );
+      expect(recorded.isErr, isTrue);
+      expect(
+        recorded.errorOrNull!.code,
+        IntentsFailureCodes.unsupportedPlatform,
+      );
+
+      expect(inbound.reads, 0, reason: 'the inbound driver is not touched');
+      expect(inbound.resets, 0, reason: 'the inbound driver is not touched');
+    });
+
+    test('watchSharedMedia errors with unsupportedPlatform without touching '
+        'the inbound driver', () async {
+      final inbound = _ScriptedInbound();
+      final platform = MethodChannelZuraffaIntentsPlatform(
+        inbound: inbound,
+        outbound: _RecordingOutbound(),
+        supported: false,
+      );
+      final context = ZfaContext.root();
+
+      await expectLater(
+        platform.watchSharedMedia(context).timeout(const Duration(seconds: 5)),
+        emitsError(
+          isA<AppFailure>().having(
+            (f) => f.code,
+            'code',
+            IntentsFailureCodes.unsupportedPlatform,
+          ),
+        ),
+      );
+
+      expect(inbound.reads, 0, reason: 'the inbound driver is not touched');
+    });
+  });
+
   group('mock scenario policy', () {
     test('every MockScenarioPolicy answers its documented shape', () async {
       final context = ZfaContext.root();
