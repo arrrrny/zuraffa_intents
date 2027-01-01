@@ -1045,15 +1045,28 @@ void main() {
         );
         expect(
           body,
-          contains('hasMatchingSchemePrefix(url: url)'),
-          reason: 'the open-URL hook must reuse the scheme/file prefix guard',
+          contains('handleUrls(urls, setInitialData: true)'),
+          reason:
+              'the open-URL hook must route the whole URL list through the '
+              'batch helper and keep the cold-start buffer '
+              'getInitialSharedMedia() reads (setInitialData: true)',
         );
         expect(
           body,
-          contains('handleUrl(url: url, setInitialData: true)'),
+          isNot(contains('handleUrl(url: url, setInitialData: true)')),
           reason:
-              'the open-URL hook must reuse the payload machinery and keep '
-              'the cold-start buffer getInitialSharedMedia() reads',
+              'the open-URL hook must not dispatch per-URL through the '
+              'single-URL helper — every URL must be merged by the batch helper',
+        );
+
+        // The scheme/file prefix guard now lives inside the batch helper, so
+        // the hook body itself no longer filters — assert the helper does.
+        expect(
+          macosPlugin,
+          contains(r'urls.filter { hasMatchingSchemePrefix(url: $0) }'),
+          reason:
+              'the scheme/file prefix guard must move into the batch helper '
+              'handleUrls(_:setInitialData:)',
         );
 
         // Declared conformance: addApplicationDelegate: takes

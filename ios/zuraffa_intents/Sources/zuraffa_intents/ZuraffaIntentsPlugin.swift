@@ -102,7 +102,7 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
         options: [UIApplication.OpenURLOptionsKey: Any] = [:]
     ) -> Bool {
         if hasMatchingSchemePrefix(url: url) {
-            return handleUrl(url: url, setInitialData: false)
+            return handleUrls([url], setInitialData: false)
         }
         return false
     }
@@ -133,13 +133,7 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
     @available(iOS 13.0, *)
     public func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) -> Bool
     {
-        for context in URLContexts {
-            let url = context.url
-            if hasMatchingSchemePrefix(url: url) {
-                return handleUrl(url: url, setInitialData: false)
-            }
-        }
-        return false
+        return handleUrls(URLContexts.map { $0.url }, setInitialData: false)
     }
 
     // This is called when a scene continues a user activity (iOS 13+)
@@ -181,44 +175,58 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
         return handled
     }
 
-    private func handleUrl(url: URL?, setInitialData: Bool) -> Bool {
-        if let url = url {
-            let appGroupId =
-                (Bundle.main.object(forInfoDictionaryKey: "AppGroupId") as? String)
-                ?? "group.\(Bundle.main.bundleIdentifier!)"
-            let userDefaults = UserDefaults(suiteName: appGroupId)
+    private func mediaFor(url: URL) -> SharedMedia? {
+        let appGroupId =
+            (Bundle.main.object(forInfoDictionaryKey: "AppGroupId") as? String)
+            ?? "group.\(Bundle.main.bundleIdentifier!)"
+        let userDefaults = UserDefaults(suiteName: appGroupId)
 
-            var sharedMedia: SharedMedia?
+        var sharedMedia: SharedMedia?
 
-            let params = url.queryDictionary
-            if let sharedPreferencesKey = params?["key"] {
-                if let data = userDefaults?.object(forKey: sharedPreferencesKey) as? Data {
-                    sharedMedia = try? JSONDecoder().decode(SharedMedia.self, from: data)
-                }
-            } else if url.absoluteString.hasPrefix("file://") {
-                sharedMedia = SharedMedia.init(
-                    attachments: [
-                        SharedAttachment.init(
-                            path: url.absoluteString, type: SharedAttachmentType.file)
-                    ], conversationIdentifier: nil, content: nil, speakableGroupName: nil,
-                    serviceName: nil, senderIdentifier: nil, imageFilePath: nil, subject: nil,
-                    recipientIdentifiers: nil)
+        let params = url.queryDictionary
+        if let sharedPreferencesKey = params?["key"] {
+            if let data = userDefaults?.object(forKey: sharedPreferencesKey) as? Data {
+                sharedMedia = try? JSONDecoder().decode(SharedMedia.self, from: data)
             }
-
-            if let media = sharedMedia {
-                media.attachments?.forEach { $0.path = getAbsolutePath(for: $0.path) ?? $0.path }
-                latestMedia = media
-                if setInitialData {
-                    initialMedia = media
-                }
-                let map = media.toDictionary()
-                eventSink?(map)
-
-                return true
-            }
+        } else if url.absoluteString.hasPrefix("file://") {
+            sharedMedia = SharedMedia.init(
+                attachments: [
+                    SharedAttachment.init(
+                        path: url.absoluteString, type: SharedAttachmentType.file)
+                ], conversationIdentifier: nil, content: nil, speakableGroupName: nil,
+                serviceName: nil, senderIdentifier: nil, imageFilePath: nil, subject: nil,
+                recipientIdentifiers: nil)
         }
-        latestMedia = nil
-        return false
+
+        if let media = sharedMedia {
+            media.attachments?.forEach { $0.path = getAbsolutePath(for: $0.path) ?? $0.path }
+        }
+        return sharedMedia
+    }
+
+    private func handleUrls(_ urls: [URL], setInitialData: Bool) -> Bool {
+        let medias = urls.filter { hasMatchingSchemePrefix(url: $0) }.compactMap { mediaFor(url: $0) }
+        guard let first = medias.first else {
+            latestMedia = nil
+            return false
+        }
+        var combined = first
+        let extraAttachments = medias.dropFirst().flatMap { $0.attachments ?? [] }
+        if !extraAttachments.isEmpty {
+            combined.attachments = (combined.attachments ?? []) + extraAttachments
+        }
+        latestMedia = combined
+        if setInitialData { initialMedia = combined }
+        eventSink?(combined.toDictionary())
+        return true
+    }
+
+    private func handleUrl(url: URL?, setInitialData: Bool) -> Bool {
+        guard let url = url else {
+            latestMedia = nil
+            return false
+        }
+        return handleUrls([url], setInitialData: setInitialData)
     }
 
     private func getAbsolutePath(for identifier: String) -> String? {
