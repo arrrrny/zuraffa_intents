@@ -19,29 +19,24 @@ package:zuraffa_intents/zuraffa_intents.dart:
   sharedMediaWireMap (function: Map<Object?, Object?> Function(SharedMedia))
   $ReceiveInitialShareCommand (class extends Object implements $ShareCommand, abstract):
     new (constructor: $ReceiveInitialShareCommand Function())
-    commandId (getter: String)
   $RecordSentMessageCommand (class extends Object implements $ShareCommand, abstract):
     new (constructor: $RecordSentMessageCommand Function())
-    commandId (getter: String)
     conversationIdentifier (getter: String)
     conversationImageFilePath (getter: String?)
     conversationName (getter: String)
     serviceName (getter: String?)
   $ResetInitialShareCommand (class extends Object implements $ShareCommand, abstract):
     new (constructor: $ResetInitialShareCommand Function())
-    commandId (getter: String)
   $ShareCommand (class extends Object, abstract):
     new (constructor: $ShareCommand Function())
     commandId (getter: String)
   $ShareFilesCommand (class extends Object implements $ShareCommand, abstract):
     new (constructor: $ShareFilesCommand Function())
-    commandId (getter: String)
     files (getter: List<String>)
     mimeHints (getter: Map<String, String>)
     subject (getter: String?)
   $ShareTextCommand (class extends Object implements $ShareCommand, abstract):
     new (constructor: $ShareTextCommand Function())
-    commandId (getter: String)
     subject (getter: String?)
     text (getter: String)
   $ShareUiProjection (class extends Object, abstract):
@@ -69,7 +64,6 @@ package:zuraffa_intents/zuraffa_intents.dart:
     subject (getter: String?)
   $WatchSharesCommand (class extends Object implements $ShareCommand, abstract):
     new (constructor: $WatchSharesCommand Function())
-    commandId (getter: String)
   InMemoryShareIntentAdapter (class extends Object implements ShareIntentPort):
     new (constructor: InMemoryShareIntentAdapter Function())
     sentMessageRecords (getter: List<SharedMedia>)
@@ -574,21 +568,12 @@ package:zuraffa_intents/zuraffa_intents.dart:
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   WatchSharesUseCase (class extends ZfaStreamUseCase<WatchSharesCommand, SharedMedia>, final):
     new (const constructor: WatchSharesUseCase Function(IntentsPort))
-    call (method: Stream<SharedMedia> Function(WatchSharesCommand, ZfaContext, {StreamBackpressurePolicy? backpressure}))
     execute (method: Stream<SharedMedia> Function(WatchSharesCommand, ZfaContext))
   ZuraffaIntentsPlatform (class extends PlatformInterface implements IntentsPort, ZfaPlatformPort, abstract):
     instance (static getter: ZuraffaIntentsPlatform)
     instance= (static setter: ZuraffaIntentsPlatform)
     reset (static method: Future<void> Function())
     new (constructor: ZuraffaIntentsPlatform Function())
-    isSupported (getter: bool)
-    dispose (method: Future<void> Function())
-    getInitialSharedMedia (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
-    recordSentMessage (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
-    resetInitialSharedMedia (method: Future<Result<void, AppFailure>> Function(ZfaContext))
-    shareFiles (method: Future<Result<ShareSendResult, AppFailure>> Function({Rect? anchor, required ZfaContext context, required List<String> files, Map<String, String>? mimeHints, String? subject}))
-    shareText (method: Future<Result<ShareSendResult, AppFailure>> Function({Rect? anchor, required ZfaContext context, String? subject, required String text}))
-    watchSharedMedia (method: Stream<SharedMedia> Function(ZfaContext))
   ShareDeepLinkResolver (type alias for Uri? Function(SharedMedia))
 package:zuraffa_intents/tdd/001-intents-port/a1_subject.dart:
   subjectA1@1 (function: String Function())
@@ -765,7 +750,6 @@ package:zuraffa_core/src/runtime/platform/zfa_platform_port.dart (^8.0.0-dev.72)
 package:zuraffa_core/src/runtime/route/zfa_navigation_port.dart (^8.0.0-dev.72):
   ZfaNavigationPort (referenced)
 package:zuraffa_core/src/runtime/usecase/zfa_usecase.dart (^8.0.0-dev.72):
-  StreamBackpressurePolicy (referenced)
   ZfaStreamUseCase (referenced)
 package:zuraffa_core/src/testing/mock_scenario_policy.dart (^8.0.0-dev.72):
   MockScenarioPolicy (see above)
