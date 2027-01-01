@@ -154,6 +154,10 @@ jobs:
         run: flutter pub get
 
       - name: Install the zfa CLI
+        # Blocked by zuraffa_codegen duplicate-`Field` defect (#2718): no dev
+        # version (52/72/73/74) passes the zfa checks — verified incl. clean-cache
+        # dev.72 after `dart pub cache repair`. Pin unchanged pending upstream fix;
+        # see .workarounds/zuraffa-codegen-field-duplicate/workaround.md
         run: |
           # WORKAROUND(zfa-cli-dev52): https://github.com/arrrrny/zuraffa/issues/2718 - .workarounds/zfa-cli-dev52/workaround.md
           # dev.52/72/74 fail to compile (duplicate Field import: code_builder vs zorphy_annotation);
@@ -187,6 +191,10 @@ jobs:
         run: flutter pub get
 
       - name: Install the zfa CLI
+        # Blocked by zuraffa_codegen duplicate-`Field` defect (#2718): no dev
+        # version (52/72/73/74) passes the zfa checks — verified incl. clean-cache
+        # dev.72 after `dart pub cache repair`. Pin unchanged pending upstream fix;
+        # see .workarounds/zuraffa-codegen-field-duplicate/workaround.md
         run: |
           # WORKAROUND(zfa-cli-dev52): https://github.com/arrrrny/zuraffa/issues/2718 - .workarounds/zfa-cli-dev52/workaround.md
           # dev.52/72/74 fail to compile (duplicate Field import: code_builder vs zorphy_annotation);
