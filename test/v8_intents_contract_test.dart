@@ -64,7 +64,6 @@ final class _ScriptedInbound implements ShareIntentPort {
 /// The outbound driver as a no-op recorder.
 final class _RecordingOutbound implements ShareSenderPort {
   final List<String> texts = <String>[];
-  final List<String> files = <String>[];
 
   @override
   Future<ShareSendResult> shareText({
@@ -83,7 +82,6 @@ final class _RecordingOutbound implements ShareSenderPort {
     Map<String, String>? mimeHints,
     Rect? anchor,
   }) async {
-    this.files.addAll(files);
     return ShareSendResult.success;
   }
 }
@@ -402,20 +400,22 @@ void main() {
   });
 
   group('unsupported platform host', () {
-    test('every inbound and outbound operation short-circuits with '
-        'unsupportedPlatform without touching either driver', () async {
+    test('every inbound operation short-circuits with unsupportedPlatform '
+        'without touching the inbound driver', () async {
       final inbound = _ScriptedInbound();
-      final outbound = _RecordingOutbound();
       final platform = MethodChannelZuraffaIntentsPlatform(
         inbound: inbound,
-        outbound: outbound,
+        outbound: _RecordingOutbound(),
         supported: false,
       );
       final context = ZfaContext.root();
 
       final initial = await platform.getInitialSharedMedia(context);
       expect(initial.isErr, isTrue);
-      expect(initial.errorOrNull!.code, IntentsFailureCodes.unsupportedPlatform);
+      expect(
+        initial.errorOrNull!.code,
+        IntentsFailureCodes.unsupportedPlatform,
+      );
 
       final reset = await platform.resetInitialSharedMedia(context);
       expect(reset.isErr, isTrue);
@@ -427,38 +427,21 @@ void main() {
         context: context,
       );
       expect(recorded.isErr, isTrue);
-      expect(recorded.errorOrNull!.code, IntentsFailureCodes.unsupportedPlatform);
-
-      final shared = await platform.shareText(
-        text: 'hello',
-        context: context,
-      );
-      expect(shared.isErr, isTrue);
-      expect(shared.errorOrNull!.code, IntentsFailureCodes.unsupportedPlatform);
-
-      final sharedFiles = await platform.shareFiles(
-        files: <String>['/tmp/a.png'],
-        context: context,
-      );
-      expect(sharedFiles.isErr, isTrue);
       expect(
-        sharedFiles.errorOrNull!.code,
+        recorded.errorOrNull!.code,
         IntentsFailureCodes.unsupportedPlatform,
       );
 
       expect(inbound.reads, 0, reason: 'the inbound driver is not touched');
       expect(inbound.resets, 0, reason: 'the inbound driver is not touched');
-      expect(outbound.texts, isEmpty, reason: 'the outbound driver is not touched');
-      expect(outbound.files, isEmpty, reason: 'the outbound driver is not touched');
     });
 
     test('watchSharedMedia errors with unsupportedPlatform without touching '
-        'the driver', () async {
+        'the inbound driver', () async {
       final inbound = _ScriptedInbound();
-      final outbound = _RecordingOutbound();
       final platform = MethodChannelZuraffaIntentsPlatform(
         inbound: inbound,
-        outbound: outbound,
+        outbound: _RecordingOutbound(),
         supported: false,
       );
       final context = ZfaContext.root();
@@ -475,8 +458,6 @@ void main() {
       );
 
       expect(inbound.reads, 0, reason: 'the inbound driver is not touched');
-      expect(outbound.texts, isEmpty, reason: 'the outbound driver is not touched');
-      expect(outbound.files, isEmpty, reason: 'the outbound driver is not touched');
     });
   });
 

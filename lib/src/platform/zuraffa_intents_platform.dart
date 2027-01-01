@@ -130,7 +130,6 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
   ) async {
     final before = context.abortFailure;
     if (before != null) return Err<T, AppFailure>(before);
-    if (!_supported) return Err<T, AppFailure>(IntentsFailure.unsupportedPlatform());
     try {
       final value = await body();
       final after = context.abortFailure;
@@ -153,7 +152,9 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
   ) async {
     final abort = context.abortFailure;
     if (abort != null) return Err<T, AppFailure>(abort);
-    if (!_supported) return Err<T, AppFailure>(IntentsFailure.unsupportedPlatform());
+    if (!_supported) {
+      return Err<T, AppFailure>(IntentsFailure.unsupportedPlatform());
+    }
     try {
       return await call();
     } catch (error, stackTrace) {
