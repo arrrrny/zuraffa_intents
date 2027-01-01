@@ -160,7 +160,7 @@ class ShareIntentService {
     Rect? anchor,
     required ZfaContext context,
   }) {
-return _send(
+    return _send(
       context,
       () => senderPort.shareFiles(
         files: files,
