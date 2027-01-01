@@ -8,7 +8,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import io.flutter.plugin.common.BasicMessageChannel;
 import io.flutter.plugin.common.BinaryMessenger;
-import io.flutter.plugin.common.FlutterError;
 import io.flutter.plugin.common.MessageCodec;
 import io.flutter.plugin.common.StandardMessageCodec;
 import java.io.ByteArrayOutputStream;
@@ -359,9 +358,6 @@ public class Messages {
                   Map<String, Object> errorMap = new HashMap<>();
                   errorMap.put("message", error.toString());
                   String code = error.getClass().getSimpleName();
-                  if (error instanceof FlutterError) {
-                    code = ((FlutterError) error).code;
-                  }
                   errorMap.put("code", code);
                   errorMap.put("details", "Cause: " + error.getCause() + ", Stacktrace: " + Log.getStackTraceString(error));
                   wrapped.put("error", errorMap);

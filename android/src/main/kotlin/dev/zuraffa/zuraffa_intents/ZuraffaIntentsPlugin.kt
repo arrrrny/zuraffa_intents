@@ -16,10 +16,22 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.*
-import io.flutter.plugin.common.FlutterError
 import java.net.URLConnection
 
 private const val kEventsChannel = "dev.zuraffa.zuraffa_intents/sharedMediaStream"
+
+/**
+ * Reports "no launchable activity" to the Dart side with the stable AppFailure
+ * code NO_LAUNCH_ACTIVITY. FlutterError is no longer shipped by Flutter 3.50.x
+ * (it is absent from io.flutter.plugin.common in the SDK the android build
+ * compiles against), and 8f1894b's pigeon-generated codec derives a non-FlutterError
+ * Throwable's code from its simple class name — hence this private class whose
+ * name carries the code and whose toString() carries the message. Do not rename
+ * this class: the code depends on it.
+ */
+private class NO_LAUNCH_ACTIVITY(private val msg: String) : Exception(msg) {
+  override fun toString() = msg
+}
 
 /** ZuraffaIntentsPlugin */
 class ZuraffaIntentsPlugin: FlutterPlugin, Messages.ZuraffaIntentsApi, EventChannel.StreamHandler, ActivityAware, PluginRegistry.NewIntentListener {
@@ -52,7 +64,7 @@ class ZuraffaIntentsPlugin: FlutterPlugin, Messages.ZuraffaIntentsApi, EventChan
     val packageName = applicationContext.packageName
     val launch = applicationContext.packageManager.getLaunchIntentForPackage(packageName)
     if (launch == null) {
-      result.error(FlutterError(code = "NO_LAUNCH_ACTIVITY", message = "Host app declares no launchable activity for $packageName", details = null))
+      result.error(NO_LAUNCH_ACTIVITY("Host app declares no launchable activity for $packageName"))
       return
     }
     val intent = Intent(launch).apply {
