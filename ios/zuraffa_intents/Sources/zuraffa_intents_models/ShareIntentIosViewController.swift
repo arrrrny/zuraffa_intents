@@ -69,6 +69,7 @@ open class ShareIntentIosViewController: UIViewController {
         let items = extensionContext?.inputItems ?? []
         if let content = items.first as? NSExtensionItem {
             if let contents = content.attachments {
+                var failed = false
                 for (index, attachment) in (contents).enumerated() {
                     do {
                         if attachment.hasItemConformingToTypeIdentifier(imageContentType) {
@@ -95,7 +96,9 @@ open class ShareIntentIosViewController: UIViewController {
                             )
                         }
                     } catch {
+                        failed = true
                         self.dismissWithError()
+                        break
                     }
 
                 }
@@ -105,7 +108,9 @@ open class ShareIntentIosViewController: UIViewController {
             // switch, and calling completeRequest during that switch leaves the
             // source app's dismiss overlay stuck. The system will terminate this
             // extension when the app switches.
-            redirectToHostApp()
+            if !failed {
+                redirectToHostApp()
+            }
         } else {
             // Explicit failure path. Returning silently would leave the share
             // sheet on screen with no feedback at all — the user stares at a
@@ -141,9 +146,11 @@ open class ShareIntentIosViewController: UIViewController {
                     }
                 } catch {
                     dismissWithError()
+                    return
                 }
             } else {
                 dismissWithError()
+                return
             }
         }
     }
@@ -157,6 +164,7 @@ open class ShareIntentIosViewController: UIViewController {
             sharedText.append(item.absoluteString)
         } else {
             dismissWithError()
+            return
         }
 
     }
@@ -243,6 +251,7 @@ open class ShareIntentIosViewController: UIViewController {
             }
         } else {
             dismissWithError()
+            return
         }
 
     }
@@ -264,6 +273,7 @@ open class ShareIntentIosViewController: UIViewController {
             }
         } else {
             dismissWithError()
+            return
         }
 
     }
@@ -285,6 +295,7 @@ open class ShareIntentIosViewController: UIViewController {
             }
         } else {
             dismissWithError()
+            return
         }
 
     }
