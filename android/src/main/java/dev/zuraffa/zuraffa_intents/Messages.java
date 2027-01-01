@@ -298,7 +298,7 @@ public class Messages {
   /** Generated interface from Pigeon that represents a handler of messages from Flutter.*/
   public interface ZuraffaIntentsApi {
     void getInitialSharedMedia(Result<SharedMedia> result);
-    void recordSentMessage(@NonNull SharedMedia media);
+    void recordSentMessage(@NonNull SharedMedia media, Result<Void> result);
     void resetInitialSharedMedia();
 
     /** The codec used by ZuraffaIntentsApi. */
@@ -349,13 +349,27 @@ public class Messages {
               if (mediaArg == null) {
                 throw new NullPointerException("mediaArg unexpectedly null.");
               }
-              api.recordSentMessage(mediaArg);
-              wrapped.put("result", null);
+              Result<Void> resultCallback = new Result<Void>() {
+                public void success(Void result) {
+                  wrapped.put("result", null);
+                  reply.reply(wrapped);
+                }
+                public void error(Throwable error) {
+                  Map<String, Object> errorMap = new HashMap<>();
+                  errorMap.put("message", error.toString());
+                  String code = error.getClass().getSimpleName();
+                  errorMap.put("code", code);
+                  errorMap.put("details", "Cause: " + error.getCause() + ", Stacktrace: " + Log.getStackTraceString(error));
+                  wrapped.put("error", errorMap);
+                  reply.reply(wrapped);
+                }
+              };
+              api.recordSentMessage(mediaArg, resultCallback);
             }
             catch (Error | RuntimeException exception) {
               wrapped.put("error", wrapError(exception));
+              reply.reply(wrapped);
             }
-            reply.reply(wrapped);
           });
         } else {
           channel.setMessageHandler(null);
