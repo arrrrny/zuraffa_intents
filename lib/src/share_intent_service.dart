@@ -175,10 +175,28 @@ class ShareIntentService {
   /// call guard, then turns a resolved [ShareSendResult.failure] into the
   /// kernel [Err] path — the facade owns the [ShareSenderPort] directly,
   /// so this is its single port boundary.
+  ///
+  /// A thrown sender error is normalized through the repo taxonomy
+  /// ([normalizeIntentsError]) and rethrown as an [AppFailure], which the
+  /// guard passes through unchanged; without that the core guard would map
+  /// a `PlatformException` to `platform_channel_error` instead of the
+  /// intents-specific code (zuraffa_core#362). An aborting-context
+  /// exception is rethrown untouched so the guard still maps it to its
+  /// typed abort failure.
   Future<Result<ShareSendResult, AppFailure>> _send(
     ZfaContext context,
     Future<ShareSendResult> Function() body,
   ) {
-    return _guard.run(body, context: context).then(requireSharePresented);
+    return _guard
+        .run(() async {
+          try {
+            return await body();
+          } on ZfaContextAbortedException {
+            rethrow;
+          } catch (error, stackTrace) {
+            throw normalizeIntentsError(error, stackTrace);
+          }
+        }, context: context)
+        .then(requireSharePresented);
   }
 }
