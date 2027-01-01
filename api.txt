@@ -125,6 +125,7 @@ package:zuraffa_intents/zuraffa_intents.dart:
     recordSentMessage (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
     resetInitialSharedMedia (method: Future<Result<void, AppFailure>> Function(ZfaContext))
   MethodChannelZuraffaIntentsPlatform (class extends ZuraffaIntentsPlatform, final):
+    normalizePlatformError (static method: AppFailure Function(Object, [StackTrace?]))
     new (constructor: MethodChannelZuraffaIntentsPlatform Function({BinaryMessenger? binaryMessenger, ShareIntentPort? inbound, bool Function()? isAppleLikeUriPath, ShareSenderPort? outbound, bool? supported}))
     isSupported (getter: bool)
     dispose (method: Future<void> Function())
@@ -698,6 +699,7 @@ dart:core:
   Map (referenced)
   Object (referenced)
   Set (referenced)
+  StackTrace (referenced)
   String (referenced)
   Uri (referenced)
   bool (referenced)

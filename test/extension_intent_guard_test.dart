@@ -14,6 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _iosController =
     'ios/zuraffa_intents/Sources/zuraffa_intents_models/ShareIntentIosViewController.swift';
+const _iosPlugin =
+    'ios/zuraffa_intents/Sources/zuraffa_intents/ZuraffaIntentsPlugin.swift';
 const _macosController =
     'macos/zuraffa_intents/Sources/zuraffa_intents_models/ShareIntentMacosViewController.swift';
 
@@ -159,6 +161,91 @@ void main() {
         reason:
             'the failure must be diagnosable in Console.app — macOS extension '
             'stdout is never captured, so the log goes through os_log/Logger',
+      );
+    });
+
+    test('iOS handleInputItems does not redirect after a failed attachment', () {
+      final body = _functionBody(
+        _iosController,
+        'func handleInputItems() async',
+      );
+      expect(
+        body,
+        contains('if !failed {'),
+        reason:
+            'a failed attachment must gate the host-app open: the loop sets '
+            'failed and breaks on error, and redirectToHostApp runs only '
+            'when nothing failed',
+      );
+      expect(
+        body,
+        contains('redirectToHostApp()'),
+        reason:
+            'the host app must still be reachable when every attachment '
+            'succeeds',
+      );
+      expect(
+        body,
+        contains('break'),
+        reason:
+            'the intake must stop the loop at the first failure instead of '
+            'continuing with a partial payload',
+      );
+      for (final handler in ['handleVideos', 'handleFiles', 'handleData']) {
+        final handlerBody = _functionBody(
+          _iosController,
+          'func $handler(content: NSExtensionItem, attachment: NSItemProvider, index: Int)',
+        );
+        expect(
+          RegExp(r'dismissWithError\(\)\s*\n\s*return').hasMatch(handlerBody),
+          isTrue,
+          reason:
+              '$handler must return after dismissWithError so a failed '
+              'attachment stops the handler instead of falling through',
+        );
+      }
+    });
+  });
+
+  group('iOS main-thread blocking guard', () {
+    test('iOS plugin never blocks the main thread on a semaphore', () {
+      final source = File(_iosPlugin).readAsStringSync();
+
+      // The PHAsset content-editing request can take seconds-to-minutes for
+      // an iCloud-only photo. The synchronous wait is only safe off the main
+      // thread; the precondition makes that contract explicit and traps if a
+      // future caller reintroduces it on the main thread.
+      expect(
+        source,
+        contains('dispatchPrecondition(condition: .notOnQueue(.main))'),
+        reason:
+            'getFullSizeImageURLAndOrientation must assert it runs off the '
+            'main thread before its DispatchSemaphore.wait()',
+      );
+
+      // Every blocking wait must live inside the one PHAsset fetch helper.
+      // The shared _functionBody slice runs from the helper signature to the
+      // next public method; remove that exact span and require no wait to
+      // remain anywhere else (notably handleUrl, which runs on the main
+      // thread from the app/scene delegate callbacks).
+      const signature = 'private func getFullSizeImageURLAndOrientation';
+      final body = _functionBody(_iosPlugin, signature);
+      expect(
+        body,
+        contains('semaphore.wait()'),
+        reason: 'the function slice must actually contain the blocking wait',
+      );
+
+      final start = source.indexOf(signature);
+      final outsideBody =
+          source.substring(0, start) + source.substring(start + body.length);
+      expect(
+        outsideBody,
+        isNot(contains('semaphore.wait()')),
+        reason:
+            'handleUrl and the app/scene delegate callbacks run on the main '
+            'thread; no semaphore.wait() may exist outside '
+            'getFullSizeImageURLAndOrientation',
       );
     });
   });
