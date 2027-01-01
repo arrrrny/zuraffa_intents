@@ -25,77 +25,75 @@ void main() {
   final String iosPlugin = File(iosPluginPath).readAsStringSync();
 
   group('issue #97 — multi-URL callbacks merge into one SharedMedia', () {
-    test(
-      'macOS: batch helper exists and every multi-entry callback routes through it',
-      () {
-        // The batch helper is defined once, with the merge.
-        expect(
-          macosPlugin,
-          contains(
-            'private func handleUrls(_ urls: [URL], setInitialData: Bool) -> Bool',
-          ),
-          reason: 'macOS must define the batch helper handleUrls(_:setInitialData:)',
-        );
-        expect(
-          macosPlugin,
-          contains(r'let extraAttachments = medias.dropFirst().flatMap { $0.attachments ?? [] }'),
-          reason: 'macOS helper must merge every extra attachment list',
-        );
+    test('macOS: batch helper exists and every multi-entry callback routes through it', () {
+      // The batch helper is defined once, with the merge.
+      expect(
+        macosPlugin,
+        contains(
+          'private func handleUrls(_ urls: [URL], setInitialData: Bool) -> Bool',
+        ),
+        reason:
+            'macOS must define the batch helper handleUrls(_:setInitialData:)',
+      );
+      expect(
+        macosPlugin,
+        contains(
+          r'let extraAttachments = medias.dropFirst().flatMap { $0.attachments ?? [] }',
+        ),
+        reason: 'macOS helper must merge every extra attachment list',
+      );
 
-        // Multi-entry callbacks route through the helper.
-        expect(
-          macosPlugin,
-          contains('return handleUrls(urls, setInitialData: true)'),
-          reason: 'macOS handleOpen(_:) must route the URL list through handleUrls',
-        );
-        expect(
-          macosPlugin,
-          contains(
-            r'return handleUrls(filenames.map { URL(fileURLWithPath: $0) }, setInitialData: false)',
-          ),
-          reason: 'macOS openFiles: must route every filename through handleUrls',
-        );
+      // Multi-entry callbacks route through the helper.
+      expect(
+        macosPlugin,
+        contains('return handleUrls(urls, setInitialData: true)'),
+        reason:
+            'macOS handleOpen(_:) must route the URL list through handleUrls',
+      );
+      expect(
+        macosPlugin,
+        contains(
+          r'return handleUrls(filenames.map { URL(fileURLWithPath: $0) }, setInitialData: false)',
+        ),
+        reason: 'macOS openFiles: must route every filename through handleUrls',
+      );
 
-        // The old per-URL single dispatch (the bug) is gone.
-        expect(
-          macosPlugin,
-          isNot(contains('return handleUrl(url: url, setInitialData: false)')),
-          reason:
-              'macOS must not keep the per-URL single dispatch that dropped files',
-        );
-      },
-    );
+      // The old per-URL single dispatch (the bug) is gone.
+      expect(
+        macosPlugin,
+        isNot(contains('return handleUrl(url: url, setInitialData: false)')),
+        reason: 'macOS must not keep the per-URL single dispatch that dropped files',
+      );
+    });
 
-    test(
-      'iOS: batch helper exists and scene(_:openURLContexts:) routes through it',
-      () {
-        expect(
-          iosPlugin,
-          contains(
-            'private func handleUrls(_ urls: [URL], setInitialData: Bool) -> Bool',
-          ),
-          reason: 'iOS must define the batch helper handleUrls(_:setInitialData:)',
-        );
-        expect(
-          iosPlugin,
-          contains(r'let extraAttachments = medias.dropFirst().flatMap { $0.attachments ?? [] }'),
-          reason: 'iOS helper must merge every extra attachment list',
-        );
-        expect(
-          iosPlugin,
-          contains(
-            r'return handleUrls(URLContexts.map { $0.url }, setInitialData: false)',
-          ),
-          reason:
-              'iOS scene(_:openURLContexts:) must route every context through handleUrls',
-        );
-        expect(
-          iosPlugin,
-          isNot(contains('return handleUrl(url: url, setInitialData: false)')),
-          reason:
-              'iOS must not keep the per-context single dispatch that dropped URLs',
-        );
-      },
-    );
+    test('iOS: batch helper exists and scene(_:openURLContexts:) routes through it', () {
+      expect(
+        iosPlugin,
+        contains(
+          'private func handleUrls(_ urls: [URL], setInitialData: Bool) -> Bool',
+        ),
+        reason:
+            'iOS must define the batch helper handleUrls(_:setInitialData:)',
+      );
+      expect(
+        iosPlugin,
+        contains(
+          r'let extraAttachments = medias.dropFirst().flatMap { $0.attachments ?? [] }',
+        ),
+        reason: 'iOS helper must merge every extra attachment list',
+      );
+      expect(
+        iosPlugin,
+        contains(
+          r'return handleUrls(URLContexts.map { $0.url }, setInitialData: false)',
+        ),
+        reason: 'iOS scene(_:openURLContexts:) must route every context through handleUrls',
+      );
+      expect(
+        iosPlugin,
+        isNot(contains('return handleUrl(url: url, setInitialData: false)')),
+        reason: 'iOS must not keep the per-context single dispatch that dropped URLs',
+      );
+    });
   });
 }
