@@ -372,10 +372,8 @@ void main() {
       expect(result.errorOrNull?.code, IntentsFailureCodes.unsupportedPlatform);
     });
 
-    test(
-        'an unsupported platform answers the typed failure on the outbound '
-        'path without touching the sender',
-        () async {
+    test('an unsupported platform answers the typed failure on the outbound '
+        'path without touching the sender', () async {
       final outbound = _RecordingOutbound();
       final platform = MethodChannelZuraffaIntentsPlatform(
         supported: false,
@@ -384,15 +382,17 @@ void main() {
       expect(platform.isSupported, isFalse);
 
       expect(
-        (await platform.shareText(text: 'x', context: ZfaContext.root()))
-            .errorOrNull
-            ?.code,
+        (await platform.shareText(
+          text: 'x',
+          context: ZfaContext.root(),
+        )).errorOrNull?.code,
         IntentsFailureCodes.unsupportedPlatform,
       );
       expect(
-        (await platform.shareFiles(files: ['a'], context: ZfaContext.root()))
-            .errorOrNull
-            ?.code,
+        (await platform.shareFiles(
+          files: ['a'],
+          context: ZfaContext.root(),
+        )).errorOrNull?.code,
         IntentsFailureCodes.unsupportedPlatform,
       );
       expect(outbound.texts, isEmpty);
