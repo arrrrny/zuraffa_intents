@@ -52,11 +52,23 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
     // By Adding bundle id to prefix, we'll ensure that the correct application will be openned
     // - found the issue while developing multiple applications using this library, after "application(_:open:options:)" is called, the first app using this librabry (first app by bundle id alphabetically) is opened
     public func hasMatchingSchemePrefix(url: URL?) -> Bool {
-        if let url = url, let appDomain = Bundle.main.bundleIdentifier {
-            return url.absoluteString.hasPrefix("\(self.customSchemePrefix)-\(appDomain)")
-                || url.absoluteString.hasPrefix("file://")
-        }
-        return false
+        guard let url = url else { return false }
+        if let appDomain = Bundle.main.bundleIdentifier,
+           url.absoluteString.hasPrefix("\(customSchemePrefix)-\(appDomain)") { return true }
+        return isContainerFileURL(url)
+    }
+
+    // A file:// URL is a share only when it points inside this plugin's App
+    // Group container — that is where ShareIntentIosViewController.getNewFileUrl
+    // writes. Any other file:// URL (routed by another plugin or a
+    // document-open flow) must fall through to the other handlers instead of
+    // being swallowed as a share (#78).
+    private func isContainerFileURL(_ url: URL) -> Bool {
+        guard url.isFileURL else { return false }
+        let appGroupId = (Bundle.main.object(forInfoDictionaryKey: "AppGroupId") as? String)
+            ?? "group.\(Bundle.main.bundleIdentifier!)"
+        guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupId) else { return false }
+        return url.path.hasPrefix(container.path)
     }
 
     // This is the function called on app startup with a shared link if the app had been closed already.
@@ -357,11 +369,11 @@ extension URL {
         var queryStrings = [String: String]()
         for pair in query.components(separatedBy: "&") {
 
-            let key = pair.components(separatedBy: "=")[0]
-
+            let components = pair.components(separatedBy: "=")
+            guard components.count > 1 else { continue }
+            let key = components[0]
             let value =
-                pair
-                .components(separatedBy: "=")[1]
+                components[1]
                 .replacingOccurrences(of: "+", with: " ")
                 .removingPercentEncoding ?? ""
 

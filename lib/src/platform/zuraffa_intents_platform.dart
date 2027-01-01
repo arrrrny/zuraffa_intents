@@ -102,7 +102,10 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
   /// The boundary policy for one thrown platform error: the closed
   /// [AppFailure] vocabulary, shared by the outbound [Result] methods and the
   /// live stream so no raw channel error reaches a caller.
-  static AppFailure _normalize(Object error, [StackTrace? stackTrace]) {
+  static AppFailure normalizePlatformError(
+    Object error, [
+    StackTrace? stackTrace,
+  ]) {
     if (error is AppFailure) return error;
     if (error is MissingPluginException) {
       return IntentsFailure.unsupportedPlatform('$error');
@@ -138,7 +141,7 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
     } on ZfaContextAbortedException catch (aborted) {
       return Err<T, AppFailure>(aborted.failure);
     } catch (error, stackTrace) {
-      return Err<T, AppFailure>(_normalize(error, stackTrace));
+      return Err<T, AppFailure>(normalizePlatformError(error, stackTrace));
     }
   }
 
@@ -155,7 +158,7 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
     try {
       return await call();
     } catch (error, stackTrace) {
-      return Err<T, AppFailure>(_normalize(error, stackTrace));
+      return Err<T, AppFailure>(normalizePlatformError(error, stackTrace));
     }
   }
 
@@ -207,6 +210,11 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
     Rect? anchor,
     required ZfaContext context,
   }) {
+    if (!_supported) {
+      return Future<Result<ShareSendResult, AppFailure>>.value(
+        Err<ShareSendResult, AppFailure>(IntentsFailure.unsupportedPlatform()),
+      );
+    }
     return _guard<ShareSendResult>(
       context,
       () => _outbound.shareText(text: text, subject: subject, anchor: anchor),
@@ -221,6 +229,11 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
     Rect? anchor,
     required ZfaContext context,
   }) {
+    if (!_supported) {
+      return Future<Result<ShareSendResult, AppFailure>>.value(
+        Err<ShareSendResult, AppFailure>(IntentsFailure.unsupportedPlatform()),
+      );
+    }
     return _guard<ShareSendResult>(
       context,
       () => _outbound.shareFiles(
@@ -242,10 +255,13 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
     if (abort != null) return Stream<SharedMedia>.error(abort);
     late final StreamController<SharedMedia> controller;
     StreamSubscription<SharedMedia>? subscription;
+    void Function()? detachCancel;
     var closed = false;
     void finish([Object? error]) {
       if (closed) return;
       closed = true;
+      detachCancel?.call();
+      detachCancel = null;
       if (error != null) controller.addError(error);
       unawaited(subscription?.cancel());
       unawaited(controller.close());
@@ -264,24 +280,27 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
           },
           onError: (Object error, StackTrace stackTrace) {
             if (closed) return;
-            controller.addError(_normalize(error, stackTrace), stackTrace);
+            controller.addError(
+              normalizePlatformError(error, stackTrace),
+              stackTrace,
+            );
           },
           onDone: finish,
         );
-        unawaited(
-          context.cancellation.onCancel.then((_) {
-            finish(
-              AppFailure.cancelled(
-                message:
-                    context.cancellation.reason?.toString() ??
-                    'Share subscription cancelled',
-              ),
-            );
-          }),
-        );
+        detachCancel = context.cancellation.addCancelListener(() {
+          finish(
+            AppFailure.cancelled(
+              message:
+                  context.cancellation.reason?.toString() ??
+                  'Share subscription cancelled',
+            ),
+          );
+        });
       },
       onCancel: () {
         closed = true;
+        detachCancel?.call();
+        detachCancel = null;
         return subscription?.cancel();
       },
     );

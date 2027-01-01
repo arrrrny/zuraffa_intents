@@ -163,8 +163,86 @@ void main() {
             'stdout is never captured, so the log goes through os_log/Logger',
       );
     });
+
+    test('iOS handleInputItems does not redirect after a failed attachment', () {
+      final body = _functionBody(
+        _iosController,
+        'func handleInputItems() async',
+      );
+      expect(
+        body,
+        contains('if !failed {'),
+        reason:
+            'a failed attachment must gate the host-app open: the loop sets '
+            'failed and breaks on error, and redirectToHostApp runs only '
+            'when nothing failed',
+      );
+      expect(
+        body,
+        contains('redirectToHostApp()'),
+        reason:
+            'the host app must still be reachable when every attachment '
+            'succeeds',
+      );
+      expect(
+        body,
+        contains('break'),
+        reason:
+            'the intake must stop the loop at the first failure instead of '
+            'continuing with a partial payload',
+      );
+      for (final handler in ['handleVideos', 'handleFiles', 'handleData']) {
+        final handlerBody = _functionBody(
+          _iosController,
+          'func $handler(content: NSExtensionItem, attachment: NSItemProvider, index: Int)',
+        );
+        expect(
+          RegExp(r'dismissWithError\(\)\s*\n\s*return').hasMatch(handlerBody),
+          isTrue,
+          reason:
+              '$handler must return after dismissWithError so a failed '
+              'attachment stops the handler instead of falling through',
+        );
+      }
+    });
   });
 
+  group('file:// URL claim scoping (#78)', () {
+    test('file URLs are claimed only inside the App Group container', () {
+      const iosPath =
+          'ios/zuraffa_intents/Sources/zuraffa_intents/ZuraffaIntentsPlugin.swift';
+      const macosPath =
+          'macos/zuraffa_intents/Sources/zuraffa_intents/ZuraffaIntentsPlugin.swift';
+      for (final path in [iosPath, macosPath]) {
+        final body = _functionBody(path, 'func hasMatchingSchemePrefix');
+        expect(
+          body,
+          contains('isContainerFileURL('),
+          reason:
+              '$path: hasMatchingSchemePrefix must route a file:// URL '
+              'through the App Group container check instead of claiming it '
+              'on a bare scheme',
+        );
+        expect(
+          body,
+          contains(
+            'containerURL(forSecurityApplicationGroupIdentifier: appGroupId)',
+          ),
+          reason:
+              '$path: the container lookup must use the App Group '
+              'containerURL, scoped to the plugin\'s own container',
+        );
+        expect(
+          body,
+          isNot(contains('hasPrefix("file://")')),
+          reason:
+              '$path: a bare file:// prefix must not claim the URL — that '
+              'is the bug (#78): non-container file URLs must fall through '
+              'to other handlers',
+        );
+      }
+    });
+  });
   group('iOS main-thread blocking guard', () {
     test('iOS plugin never blocks the main thread on a semaphore', () {
       final source = File(_iosPlugin).readAsStringSync();

@@ -125,6 +125,7 @@ package:zuraffa_intents/zuraffa_intents.dart:
     recordSentMessage (method: Future<Result<void, AppFailure>> Function({required ZfaContext context, required String conversationIdentifier, String? conversationImageFilePath, required String conversationName, String? serviceName}))
     resetInitialSharedMedia (method: Future<Result<void, AppFailure>> Function(ZfaContext))
   MethodChannelZuraffaIntentsPlatform (class extends ZuraffaIntentsPlatform, final):
+    normalizePlatformError (static method: AppFailure Function(Object, [StackTrace?]))
     new (constructor: MethodChannelZuraffaIntentsPlatform Function({BinaryMessenger? binaryMessenger, ShareIntentPort? inbound, bool Function()? isAppleLikeUriPath, ShareSenderPort? outbound, bool? supported}))
     isSupported (getter: bool)
     dispose (method: Future<void> Function())
@@ -282,8 +283,10 @@ package:zuraffa_intents/zuraffa_intents.dart:
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ShareDeepLinkIngress (class extends Object, final):
-    new (const constructor: ShareDeepLinkIngress Function({required IntentsPort intents, required ZfaNavigationPort navigation, Uri? Function(SharedMedia) resolve = defaultShareDeepLinkResolver}))
+    new (constructor: ShareDeepLinkIngress Function({required IntentsPort intents, required ZfaNavigationPort navigation, Uri? Function(SharedMedia) resolve = defaultShareDeepLinkResolver}))
     intents (getter: IntentsPort)
+    lastResetFailure (getter: AppFailure?)
+    lastResetFailure= (setter: AppFailure?)
     navigation (getter: ZfaNavigationPort)
     resolve (getter: Uri? Function(SharedMedia))
     handleColdStart (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
@@ -652,7 +655,7 @@ package:zuraffa_intents/tdd/002-publishable-plugin/u9_subject.dart:
   subjectU9@2 (function: ShareIntentService Function())
 package:zuraffa_intents/testing.dart:
   MockIntentsPort (class extends Object implements IntentsPort, final):
-    new (constructor: MockIntentsPort Function({SharedMedia? initial, List<SharedMedia>? liveShares, MockScenarioPolicy policy = MockScenarioPolicy.happyPath, bool supported = true}))
+    new (constructor: MockIntentsPort Function({Object? initial = Object(), List<SharedMedia>? liveShares, MockScenarioPolicy policy = MockScenarioPolicy.happyPath, bool supported = true}))
     initialReads (getter: int)
     initialReads= (setter: int)
     isSupported (getter: bool)
@@ -698,6 +701,7 @@ dart:core:
   Map (referenced)
   Object (referenced)
   Set (referenced)
+  StackTrace (referenced)
   String (referenced)
   Uri (referenced)
   bool (referenced)

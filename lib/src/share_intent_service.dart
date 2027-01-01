@@ -8,6 +8,7 @@ import 'domain/intents/share_intent_port.dart';
 import 'domain/outbound/share_sender_port.dart';
 import 'platform/method_channel/method_channel_share_intent_port.dart';
 import 'platform/share_plus/share_plus_share_sender_port.dart';
+import 'platform/zuraffa_intents_platform.dart';
 
 export 'data/intents/in_memory_share_intent_adapter.dart';
 export 'data/outbound/in_memory_share_sender_adapter.dart';
@@ -26,7 +27,8 @@ export 'platform/wire/share_intents_wire.dart';
 /// and answers a kernel [Result] instead of throwing, so a cancelled or
 /// expired context and a platform error are values the caller switches on
 /// (zuraffa_core#362). The outbound calls run under [ZfaPlatformCallGuard]
-/// here; the inbound driver guards its own channel calls.
+/// here and the inbound delegations through [_inbound], which normalizes a
+/// throwing port into an [AppFailure] instead of leaking it.
 ///
 /// ```dart
 /// final intents = ShareIntentService.platform();
@@ -69,11 +71,39 @@ class ShareIntentService {
   /// The guarded invocation seam the outbound calls run under.
   static const ZfaPlatformCallGuard _guard = ZfaPlatformCallGuard();
 
+  /// Runs one inbound delegation behind a typed boundary: an already-aborted
+  /// [context] answers its abort failure without touching the port, and a
+  /// port that throws (or a [ZfaContextAbortedException]) is normalized to
+  /// an [AppFailure] — the facade's half of the class doc's promise that
+  /// every inbound method answers a [Result] instead of throwing.
+  Future<Result<T, AppFailure>> _inbound<T>(
+    ZfaContext context,
+    Future<Result<T, AppFailure>> Function() call,
+  ) async {
+    final abort = context.abortFailure;
+    if (abort != null) return Err<T, AppFailure>(abort);
+    try {
+      return await call();
+    } on ZfaContextAbortedException catch (aborted) {
+      return Err<T, AppFailure>(aborted.failure);
+    } catch (error, stackTrace) {
+      return Err<T, AppFailure>(
+        MethodChannelZuraffaIntentsPlatform.normalizePlatformError(
+          error,
+          stackTrace,
+        ),
+      );
+    }
+  }
+
   /// Returns the initially stored shared media for single time use on
   /// app boot.
   Future<Result<SharedMedia?, AppFailure>> getInitialSharedMedia(
     ZfaContext context,
-  ) => port.getInitialSharedMedia(context);
+  ) => _inbound<SharedMedia?>(
+    context,
+    () => port.getInitialSharedMedia(context),
+  );
 
   /// Records a sent message so the share menu can suggest
   /// recipients/conversations to share to.
@@ -84,12 +114,15 @@ class ShareIntentService {
     String? serviceName,
     required ZfaContext context,
   }) {
-    return port.recordSentMessage(
-      conversationIdentifier: conversationIdentifier,
-      conversationName: conversationName,
-      conversationImageFilePath: conversationImageFilePath,
-      serviceName: serviceName,
-      context: context,
+    return _inbound<void>(
+      context,
+      () => port.recordSentMessage(
+        conversationIdentifier: conversationIdentifier,
+        conversationName: conversationName,
+        conversationImageFilePath: conversationImageFilePath,
+        serviceName: serviceName,
+        context: context,
+      ),
     );
   }
 
@@ -97,7 +130,7 @@ class ShareIntentService {
   /// handling.
   Future<Result<void, AppFailure>> resetInitialSharedMedia(
     ZfaContext context,
-  ) => port.resetInitialSharedMedia(context);
+  ) => _inbound<void>(context, () => port.resetInitialSharedMedia(context));
 
   /// Stream that can be listened to for shared media when the app is
   /// already running — the port's stream instance, re-exposed

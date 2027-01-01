@@ -16,6 +16,8 @@ const _macosPlugin =
     'macos/zuraffa_intents/Sources/zuraffa_intents/ZuraffaIntentsPlugin.swift';
 const _iosController =
     'ios/zuraffa_intents/Sources/zuraffa_intents_models/ShareIntentIosViewController.swift';
+const _iosPlugin =
+    'ios/zuraffa_intents/Sources/zuraffa_intents/ZuraffaIntentsPlugin.swift';
 
 /// Index of the first `hasItemConformingToTypeIdentifier(<type>)` check for
 /// [type] in [path], for branch-order assertions.
@@ -109,21 +111,23 @@ void main() {
     });
 
     test('queryDictionary tolerates pairs without =', () {
-      final source = File(_macosPlugin).readAsStringSync();
-      expect(
-        source,
-        isNot(contains('components(separatedBy: "=")[1]')),
-        reason:
-            'indexing pair components without a count check crashes on '
-            'any parameter that carries no =',
-      );
-      expect(
-        source,
-        contains('components.count > 1'),
-        reason:
-            'the value component must only be read when the pair split '
-            'actually produced one',
-      );
+      for (final plugin in [_macosPlugin, _iosPlugin]) {
+        final source = File(plugin).readAsStringSync();
+        expect(
+          source,
+          isNot(contains('components(separatedBy: "=")[1]')),
+          reason:
+              '$plugin: indexing pair components without a count check '
+              'crashes on any parameter that carries no =',
+        );
+        expect(
+          source,
+          contains('components.count > 1'),
+          reason:
+              '$plugin: the value component must only be read when the pair '
+              'split actually produced one',
+        );
+      }
     });
 
     test('macOS handleUrl routes file URLs through the App Group copy', () {

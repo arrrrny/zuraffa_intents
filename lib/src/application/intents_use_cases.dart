@@ -47,6 +47,8 @@ final class ShareCommandGateway {
     ShareCommand command,
     ZfaContext context,
   ) async {
+    final abort = context.abortFailure;
+    if (abort != null) return Err<ShareCommandOutcome, AppFailure>(abort);
     switch (command) {
       case ReceiveInitialShareCommand():
         final read = await _port.getInitialSharedMedia(context);
