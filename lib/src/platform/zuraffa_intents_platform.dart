@@ -252,10 +252,13 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
     if (abort != null) return Stream<SharedMedia>.error(abort);
     late final StreamController<SharedMedia> controller;
     StreamSubscription<SharedMedia>? subscription;
+    void Function()? detachCancel;
     var closed = false;
     void finish([Object? error]) {
       if (closed) return;
       closed = true;
+      detachCancel?.call();
+      detachCancel = null;
       if (error != null) controller.addError(error);
       unawaited(subscription?.cancel());
       unawaited(controller.close());
@@ -278,20 +281,20 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
           },
           onDone: finish,
         );
-        unawaited(
-          context.cancellation.onCancel.then((_) {
-            finish(
-              AppFailure.cancelled(
-                message:
-                    context.cancellation.reason?.toString() ??
-                    'Share subscription cancelled',
-              ),
-            );
-          }),
-        );
+        detachCancel = context.cancellation.addCancelListener(() {
+          finish(
+            AppFailure.cancelled(
+              message:
+                  context.cancellation.reason?.toString() ??
+                  'Share subscription cancelled',
+            ),
+          );
+        });
       },
       onCancel: () {
         closed = true;
+        detachCancel?.call();
+        detachCancel = null;
         return subscription?.cancel();
       },
     );
