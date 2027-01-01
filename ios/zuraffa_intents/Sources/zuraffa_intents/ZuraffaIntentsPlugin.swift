@@ -229,6 +229,14 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
         return handleUrls([url], setInitialData: setInitialData)
     }
 
+    /// Returns whether `identifier` is already a local filesystem path that
+    /// `getAbsolutePath(for:)` resolves without a PHAsset fetch. The prefixes
+    /// mirror the synchronous fast path in `getAbsolutePath(for:)`.
+    private func isLocalPath(_ identifier: String) -> Bool {
+        identifier.starts(with: "file://") || identifier.starts(with: "/var/mobile/Media")
+            || identifier.starts(with: "/private/var/mobile")
+    }
+
     private func getAbsolutePath(for identifier: String) -> String? {
         if identifier.starts(with: "file://") || identifier.starts(with: "/var/mobile/Media")
             || identifier.starts(with: "/private/var/mobile")
@@ -245,6 +253,11 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
     }
 
     private func getFullSizeImageURLAndOrientation(for asset: PHAsset) -> (String?, Int) {
+        // This blocks the calling thread on a semaphore until the
+        // content-editing request completes, including possible iCloud
+        // network access. It must never run on the main thread; handleUrl
+        // invokes this path from a background queue for asset identifiers.
+        dispatchPrecondition(condition: .notOnQueue(.main))
         var url: String? = nil
         var orientation: Int = 0
         let semaphore = DispatchSemaphore(value: 0)
@@ -259,6 +272,16 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
         return (url, orientation)
     }
 
+    /// Returns the media captured at launch, if any.
+    ///
+    /// PHAsset-backed attachment paths are resolved asynchronously off the
+    /// main thread (see `handleUrl`): `initialMedia` is published first with
+    /// the asset local identifier as its `path`, then the same
+    /// `SharedMedia`/`SharedAttachment` class instances are mutated in place
+    /// once the content-editing input fetch finishes. An early read can
+    /// therefore observe the unresolved identifier; a read after the
+    /// background resolution (and the corresponding stream event) observes
+    /// the resolved file path.
     func getInitialSharedMedia(_ error: AutoreleasingUnsafeMutablePointer<FlutterError?>)
         -> SharedMedia?
     {
@@ -267,7 +290,7 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
     }
 
     func recordSentMessage(
-        _ media: SharedMedia?, error: AutoreleasingUnsafeMutablePointer<FlutterError?>
+        _ media: SharedMedia?, completion: @escaping (FlutterError?) -> Void
     ) {
         // Create an INSendMessageIntent to donate an intent for a conversation with Juan Chavez.
         if let media = media {
@@ -291,17 +314,15 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
                 let interaction = INInteraction(intent: sendMessageIntent, response: nil)
                 interaction.donate(completion: { err in
                     if err != nil {
-                        error.pointee = FlutterError.init(
-                            code: "NATIVE_ERR", message: "Error: donating insendmessage intent",
-                            details: nil)
+                        completion(FlutterError(code: "NATIVE_ERR", message: "Error: donating insendmessage intent", details: nil))
                     } else {
                         print("Successfully donated INSendMessageIntent")
+                        completion(nil)
                     }
                 })
             }
         } else {
-            error.pointee = FlutterError.init(
-                code: "NATIVE_ERR", message: "Error: decoding SharedMedia", details: nil)
+            completion(FlutterError(code: "NATIVE_ERR", message: "Error: decoding SharedMedia", details: nil))
         }
     }
 
@@ -317,11 +338,11 @@ extension URL {
         var queryStrings = [String: String]()
         for pair in query.components(separatedBy: "&") {
 
-            let key = pair.components(separatedBy: "=")[0]
-
+            let components = pair.components(separatedBy: "=")
+            guard components.count > 1 else { continue }
+            let key = components[0]
             let value =
-                pair
-                .components(separatedBy: "=")[1]
+                components[1]
                 .replacingOccurrences(of: "+", with: " ")
                 .removingPercentEncoding ?? ""
 
