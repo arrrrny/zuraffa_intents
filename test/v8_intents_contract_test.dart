@@ -86,6 +86,26 @@ final class _RecordingOutbound implements ShareSenderPort {
   }
 }
 
+/// An outbound port that answers a resolved [ShareSendResult.failure]
+/// — the port contract, leaving the kernel [Err] translation to the
+/// consumer that owns the boundary.
+final class _FailingOutbound implements ShareSenderPort {
+  @override
+  Future<ShareSendResult> shareText({
+    required String text,
+    String? subject,
+    Rect? anchor,
+  }) async => ShareSendResult.failure;
+
+  @override
+  Future<ShareSendResult> shareFiles({
+    required List<String> files,
+    String? subject,
+    Map<String, String>? mimeHints,
+    Rect? anchor,
+  }) async => ShareSendResult.failure;
+}
+
 /// An intents port whose send answers a scripted [ShareSendResult] as a
 /// resolved value (the port contract), leaving every other member unused.
 final class _ScriptedSendPort implements IntentsPort {
@@ -273,6 +293,41 @@ void main() {
       ).submit(ShareFixtures.outgoingText(), ZfaContext.root());
       expect(success.isOk, isTrue);
       expect(success.valueOrNull, isA<ShareCommandAcknowledged>());
+    });
+
+    test('every send path over a failure-answering port answers '
+        'Err(channelError)', () async {
+      final ctx = ZfaContext.root();
+      final failingPort = _ScriptedSendPort(ShareSendResult.failure);
+
+      final useCaseText = await IntentsUseCases(failingPort)
+          .sendText(text: 'x', context: ctx);
+      expect(useCaseText.isErr, isTrue);
+      expect(useCaseText.errorOrNull?.code, IntentsFailureCodes.channelError);
+
+      final useCaseFiles = await IntentsUseCases(failingPort)
+          .sendFiles(files: ['a'], context: ctx);
+      expect(useCaseFiles.isErr, isTrue);
+      expect(useCaseFiles.errorOrNull?.code, IntentsFailureCodes.channelError);
+
+      final gateway = await ShareCommandGateway(failingPort)
+          .submit(ShareFixtures.outgoingText(), ctx);
+      expect(gateway.isErr, isTrue);
+      expect(gateway.errorOrNull?.code, IntentsFailureCodes.channelError);
+
+      final platform = MethodChannelZuraffaIntentsPlatform(
+        outbound: _FailingOutbound(),
+      );
+      final platformText = await platform.shareText(text: 'x', context: ctx);
+      expect(platformText.isErr, isTrue);
+      expect(platformText.errorOrNull?.code, IntentsFailureCodes.channelError);
+
+      final platformFiles = await platform.shareFiles(
+        files: ['a'],
+        context: ctx,
+      );
+      expect(platformFiles.isErr, isTrue);
+      expect(platformFiles.errorOrNull?.code, IntentsFailureCodes.channelError);
     });
   });
 

@@ -136,27 +136,18 @@ class ShareIntentService {
   /// over the registered [ShareSenderPort]. The port's outcome is the
   /// value (`ShareSendResult.success` says the surface was presented);
   /// a thrown channel error and a resolved
-  /// [ShareSendResult.failure] are both the [Err] path
-  /// ([requireSharePresented]).
+  /// [ShareSendResult.failure] are both the [Err] path — the facade's
+  /// single translation seam applies it once (see [_send]).
   Future<Result<ShareSendResult, AppFailure>> shareText({
     required String text,
     String? subject,
     Rect? anchor,
     required ZfaContext context,
   }) {
-    return _guard
-        .run(() async {
-          try {
-            return await senderPort.shareText(
-              text: text,
-              subject: subject,
-              anchor: anchor,
-            );
-          } catch (error, stackTrace) {
-            throw normalizeIntentsError(error, stackTrace);
-          }
-        }, context: context)
-        .then(requireSharePresented);
+    return _send(
+      context,
+      () => senderPort.shareText(text: text, subject: subject, anchor: anchor),
+    );
   }
 
   /// Presents the native share surface for [files] — the outbound seam
@@ -169,19 +160,25 @@ class ShareIntentService {
     Rect? anchor,
     required ZfaContext context,
   }) {
-    return _guard
-        .run(() async {
-          try {
-            return await senderPort.shareFiles(
-              files: files,
-              subject: subject,
-              mimeHints: mimeHints,
-              anchor: anchor,
-            );
-          } catch (error, stackTrace) {
-            throw normalizeIntentsError(error, stackTrace);
-          }
-        }, context: context)
-        .then(requireSharePresented);
+return _send(
+      context,
+      () => senderPort.shareFiles(
+        files: files,
+        subject: subject,
+        mimeHints: mimeHints,
+        anchor: anchor,
+      ),
+    );
+  }
+
+  /// The facade's one translation seam: runs [body] under the platform
+  /// call guard, then turns a resolved [ShareSendResult.failure] into the
+  /// kernel [Err] path — the facade owns the [ShareSenderPort] directly,
+  /// so this is its single port boundary.
+  Future<Result<ShareSendResult, AppFailure>> _send(
+    ZfaContext context,
+    Future<ShareSendResult> Function() body,
+  ) {
+    return _guard.run(body, context: context).then(requireSharePresented);
   }
 }
