@@ -195,12 +195,17 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
                     conversationIdentifier: media.conversationIdentifier,
                     serviceName: media.serviceName, sender: nil, attachments: nil)
 
-                // Add the user's avatar to the intent.
+                // Add the user's avatar to the intent. setImage(_:forParameterNamed:)
+                // is iOS-only — macOS 11+ cannot attach an image to an
+                // INSendMessageIntent — so the attachment is compiled for iOS
+                // only and macOS donates the intent with just the group name.
+                #if os(iOS)
                 if let imagePath = media.imageFilePath {
                     let imageUrl = URL(fileURLWithPath: imagePath)
                     let image = INImage.init(url: imageUrl)
                     sendMessageIntent.setImage(image, forParameterNamed: \.speakableGroupName)
                 }
+                #endif
 
                 // Donate the intent.
                 let interaction = INInteraction(intent: sendMessageIntent, response: nil)
