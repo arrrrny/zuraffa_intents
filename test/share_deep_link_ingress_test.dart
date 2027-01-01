@@ -194,26 +194,29 @@ void main() {
       },
     );
 
-    test('a throwing resolver returns a typed Err without navigating or resetting', () async {
-      final intents = MockIntentsPort(initial: deepLink);
-      final navigation = _RecordingNavigation();
-      final ingress = ShareDeepLinkIngress(
-        intents: intents,
-        navigation: navigation,
-        resolve: (_) => throw StateError('bad resolver'),
-      );
-      final context = ZfaContext.root();
+    test(
+      'a throwing resolver returns a typed Err without navigating or resetting',
+      () async {
+        final intents = MockIntentsPort(initial: deepLink);
+        final navigation = _RecordingNavigation();
+        final ingress = ShareDeepLinkIngress(
+          intents: intents,
+          navigation: navigation,
+          resolve: (_) => throw StateError('bad resolver'),
+        );
+        final context = ZfaContext.root();
 
-      final result = await ingress.handleColdStart(context);
+        final result = await ingress.handleColdStart(context);
 
-      expect(result.isErr, isTrue);
-      expect(result.errorOrNull, isA<AppFailure>());
-      expect(navigation.opened, isEmpty);
-      expect(intents.resetCount, 0);
-      expect(
-        (await intents.getInitialSharedMedia(context)).valueOrNull,
-        deepLink,
-      );
-    });
+        expect(result.isErr, isTrue);
+        expect(result.errorOrNull, isA<AppFailure>());
+        expect(navigation.opened, isEmpty);
+        expect(intents.resetCount, 0);
+        expect(
+          (await intents.getInitialSharedMedia(context)).valueOrNull,
+          deepLink,
+        );
+      },
+    );
   });
 }

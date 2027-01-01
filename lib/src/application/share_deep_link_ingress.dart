@@ -52,7 +52,7 @@ final class ShareDeepLinkIngress {
   ///
   /// Answers the media that was routed (or left in place), null when there was
   /// no boot-time share, and the typed [AppFailure] when the read, the
-  /// navigation or the reset failed.
+  /// resolver, the navigation or the reset failed.
   Future<Result<SharedMedia?, AppFailure>> handleColdStart(
     ZfaContext context,
   ) async {
@@ -60,7 +60,12 @@ final class ShareDeepLinkIngress {
     final media = read.valueOrNull;
     if (read.isErr || media == null) return read;
 
-    final uri = resolve(media);
+    Uri? uri;
+    try {
+      uri = resolve(media);
+    } catch (error, stackTrace) {
+      return Err<SharedMedia?, AppFailure>(AppFailure.from(error, stackTrace));
+    }
     if (uri == null) return read;
 
     final opened = await navigation.openDeepLink(uri, context: context);
