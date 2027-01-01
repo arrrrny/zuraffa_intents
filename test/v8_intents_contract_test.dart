@@ -412,6 +412,41 @@ void main() {
     );
   });
 
+  group('cancelled gateway submit', () {
+    test('submit returns Err for every command on a cancelled context, '
+        'including WatchSharesCommand, and never touches the port', () async {
+      final port = MockIntentsPort();
+      final gateway = ShareCommandGateway(port);
+      final context = ZfaContext.root();
+      context.cancellation.cancel('user left');
+
+      final commands = <ShareCommand>[
+        ShareFixtures.receiveInitial(),
+        ShareFixtures.resetInitial(),
+        ShareFixtures.watch(),
+        ShareFixtures.outgoingText(),
+        ShareFixtures.outgoingFiles(),
+        RecordSentMessageCommand(
+          commandId: 'cmd-record',
+          conversationIdentifier: 'c',
+          conversationName: 'n',
+        ),
+      ];
+      for (final command in commands) {
+        final result = await gateway.submit(command, context);
+        expect(result.isErr, isTrue, reason: command.runtimeType.toString());
+        expect(result.errorOrNull?.message, contains('user left'));
+      }
+      expect(port.resetCount, 0);
+      expect(port.sendRecords.isEmpty, isTrue);
+      expect(
+        port.sentMessageRecords.isEmpty,
+        isTrue,
+        reason: 'recordSentMessage was never called either',
+      );
+    });
+  });
+
   group('unsupported platform', () {
     test('the port answers a typed unsupported-platform failure', () async {
       final port = MockIntentsPort(supported: false);
