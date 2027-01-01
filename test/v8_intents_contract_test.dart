@@ -523,6 +523,24 @@ void main() {
       expect(ShareFixtures.incomingImage(), ShareFixtures.incomingImage());
       expect(ShareFixtures.liveShares(), ShareFixtures.liveShares());
     });
+
+    test(
+      'an explicitly null initial share stays absent while live shares emit',
+      () async {
+        final context = ZfaContext.root();
+        final port = MockIntentsPort(initial: null);
+        expect((await port.getInitialSharedMedia(context)).valueOrNull, isNull);
+        final live = await port.watchSharedMedia(context).take(2).toList();
+        expect(live, ShareFixtures.liveShares());
+
+        final defaulted = MockIntentsPort();
+        expect(
+          (await defaulted.getInitialSharedMedia(context)).valueOrNull,
+          ShareFixtures.incomingText(),
+          reason: 'omitting initial keeps the deterministic default fixture',
+        );
+      },
+    );
   });
 
   group('UI projection', () {
