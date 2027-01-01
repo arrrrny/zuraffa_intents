@@ -130,6 +130,7 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
   ) async {
     final before = context.abortFailure;
     if (before != null) return Err<T, AppFailure>(before);
+    if (!_supported) return Err<T, AppFailure>(IntentsFailure.unsupportedPlatform());
     try {
       final value = await body();
       final after = context.abortFailure;
@@ -152,6 +153,7 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
   ) async {
     final abort = context.abortFailure;
     if (abort != null) return Err<T, AppFailure>(abort);
+    if (!_supported) return Err<T, AppFailure>(IntentsFailure.unsupportedPlatform());
     try {
       return await call();
     } catch (error, stackTrace) {
@@ -197,6 +199,11 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
 
   @override
   Stream<SharedMedia> watchSharedMedia(ZfaContext context) {
+    final abort = context.abortFailure;
+    if (abort != null) return Stream<SharedMedia>.error(abort);
+    if (!_supported) {
+      return Stream<SharedMedia>.error(IntentsFailure.unsupportedPlatform());
+    }
     return _cancellable(context, _inbound.sharedMediaStream);
   }
 
