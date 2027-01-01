@@ -68,8 +68,8 @@ open class ShareIntentIosViewController: UIViewController {
         // [0] subscript — see the intent-throw note in saveSharedMedia().
         let items = extensionContext?.inputItems ?? []
         if let content = items.first as? NSExtensionItem {
+            var failed = false
             if let contents = content.attachments {
-                var failed = false
                 for (index, attachment) in (contents).enumerated() {
                     do {
                         if attachment.hasItemConformingToTypeIdentifier(imageContentType) {
