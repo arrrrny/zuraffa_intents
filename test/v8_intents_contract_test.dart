@@ -327,28 +327,31 @@ void main() {
       );
     });
 
-    test('a cancelled subscription detaches its cancellation listener',
-        () async {
-      final context = ZfaContext.root();
-      final platform = MethodChannelZuraffaIntentsPlatform(
-        inbound: _ScriptedInbound(),
-        outbound: _RecordingOutbound(),
-      );
-      final before = context.cancellation.cancelListenerCount;
-      final subscription = platform.watchSharedMedia(context).listen((_) {});
-      await Future<void>.delayed(Duration.zero);
-      expect(
-        context.cancellation.cancelListenerCount,
-        before + 1,
-        reason: 'the live stream registers a detachable cancellation listener',
-      );
-      await subscription.cancel();
-      expect(
-        context.cancellation.cancelListenerCount,
-        before,
-        reason: 'cancelling the subscription detaches the listener',
-      );
-    });
+    test(
+      'a cancelled subscription detaches its cancellation listener',
+      () async {
+        final context = ZfaContext.root();
+        final platform = MethodChannelZuraffaIntentsPlatform(
+          inbound: _ScriptedInbound(),
+          outbound: _RecordingOutbound(),
+        );
+        final before = context.cancellation.cancelListenerCount;
+        final subscription = platform.watchSharedMedia(context).listen((_) {});
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          context.cancellation.cancelListenerCount,
+          before + 1,
+          reason:
+              'the live stream registers a detachable cancellation listener',
+        );
+        await subscription.cancel();
+        expect(
+          context.cancellation.cancelListenerCount,
+          before,
+          reason: 'cancelling the subscription detaches the listener',
+        );
+      },
+    );
 
     test('a completed stream detaches its cancellation listener', () async {
       final inbound = _ScriptedInbound();
