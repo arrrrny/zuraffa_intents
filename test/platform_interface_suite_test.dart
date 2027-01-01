@@ -1063,94 +1063,104 @@ void main() {
       }
     });
 
-    test(
-      'U42: the macOS plugin exports the lifecycle-delegate open-URL '
-      'selector handleOpenURLs: and routes it through handleUrl (issue #11)',
-      () {
-        final macosPlugin = File(
-          'macos/zuraffa_intents/Sources/zuraffa_intents/ZuraffaIntentsPlugin.swift',
-        ).readAsStringSync();
+    test('U42: the macOS plugin exports the lifecycle-delegate open-URL '
+        'selector handleOpenURLs: and routes it through handleUrl (issue #11)', () {
+      final macosPlugin = File(
+        'macos/zuraffa_intents/Sources/zuraffa_intents/ZuraffaIntentsPlugin.swift',
+      ).readAsStringSync();
 
-        // The plugin registers itself as a lifecycle delegate ...
-        expect(
-          macosPlugin,
-          contains('registrar.addApplicationDelegate(instance)'),
-        );
+      // The plugin registers itself as a lifecycle delegate ...
+      expect(
+        macosPlugin,
+        contains('registrar.addApplicationDelegate(instance)'),
+      );
 
-        // ... and FlutterAppDelegate fans open-URL events out to lifecycle
-        // delegates through the *Objective-C selector* handleOpenURLs:
-        // (FlutterAppDelegate.mm, application:openURLs:). Swift's importer
-        // renames that requirement to handleOpen(_:) (Swift 3
-        // omit-needless-words), but the runtime only knows the selector: a
-        // plain handleOpen(_:) is exported as handleOpen: and the engine
-        // never probes it. Verified on host Swift 6.2.4:
-        // responds(to: Selector("handleOpenURLs:")) is false for a bare
-        // handleOpen(_:) and true once the selector is pinned.
-        const pin = '@objc(handleOpenURLs:)';
-        final pinStart = macosPlugin.indexOf(pin);
-        expect(
-          pinStart,
-          greaterThanOrEqualTo(0),
-          reason:
-              'macOS receive path is unreachable: the plugin must pin the '
-              'ObjC selector handleOpenURLs: that FlutterAppDelegate probes, '
-              'not just the Swift name handleOpen(_:)',
-        );
+      // ... and FlutterAppDelegate fans open-URL events out to lifecycle
+      // delegates through the *Objective-C selector* handleOpenURLs:
+      // (FlutterAppDelegate.mm, application:openURLs:). Swift's importer
+      // renames that requirement to handleOpen(_:) (Swift 3
+      // omit-needless-words), but the runtime only knows the selector: a
+      // plain handleOpen(_:) is exported as handleOpen: and the engine
+      // never probes it. Verified on host Swift 6.2.4:
+      // responds(to: Selector("handleOpenURLs:")) is false for a bare
+      // handleOpen(_:) and true once the selector is pinned.
+      const pin = '@objc(handleOpenURLs:)';
+      final pinStart = macosPlugin.indexOf(pin);
+      expect(
+        pinStart,
+        greaterThanOrEqualTo(0),
+        reason:
+            'macOS receive path is unreachable: the plugin must pin the '
+            'ObjC selector handleOpenURLs: that FlutterAppDelegate probes, '
+            'not just the Swift name handleOpen(_:)',
+      );
 
-        // Adjacency: the pin must sit directly above the open-URL hook
-        // declaration — somewhere-after alone would miss the skew case
-        // where the selector gets pinned onto an earlier method.
-        const anchored =
-            '$pin\n    public func handleOpen(_ urls: [URL]) -> Bool';
-        expect(
-          macosPlugin,
-          contains(anchored),
-          reason: '$pin must sit directly above the open-URL hook declaration',
-        );
+      // Adjacency: the pin must sit directly above the open-URL hook
+      // declaration — somewhere-after alone would miss the skew case
+      // where the selector gets pinned onto an earlier method.
+      const anchored =
+          '$pin\n    public func handleOpen(_ urls: [URL]) -> Bool';
+      expect(
+        macosPlugin,
+        contains(anchored),
+        reason: '$pin must sit directly above the open-URL hook declaration',
+      );
 
-        const decl = 'func handleOpen(_ urls: [URL]) -> Bool';
-        final start = macosPlugin.indexOf(decl, pinStart);
-        expect(
-          start,
-          greaterThan(pinStart),
-          reason: '$pin must annotate the open-URL hook declaration',
-        );
+      const decl = 'func handleOpen(_ urls: [URL]) -> Bool';
+      final start = macosPlugin.indexOf(decl, pinStart);
+      expect(
+        start,
+        greaterThan(pinStart),
+        reason: '$pin must annotate the open-URL hook declaration',
+      );
 
-        final body = macosPlugin.substring(
-          start,
-          macosPlugin.indexOf('\n    }', start),
-        );
-        expect(
-          body,
-          isNot(contains('func application(')),
-          reason: 'body slice must stay inside the open-URL hook',
-        );
-        expect(
-          body,
-          contains('hasMatchingSchemePrefix(url: url)'),
-          reason: 'the open-URL hook must reuse the scheme/file prefix guard',
-        );
-        expect(
-          body,
-          contains('handleUrl(url: url, setInitialData: true)'),
-          reason:
-              'the open-URL hook must reuse the payload machinery and keep '
-              'the cold-start buffer getInitialSharedMedia() reads',
-        );
+      final body = macosPlugin.substring(
+        start,
+        macosPlugin.indexOf('\n    }', start),
+      );
+      expect(
+        body,
+        isNot(contains('func application(')),
+        reason: 'body slice must stay inside the open-URL hook',
+      );
+      expect(
+        body,
+        contains('handleUrls(urls, setInitialData: true)'),
+        reason:
+            'the open-URL hook must route the whole URL list through the '
+            'batch helper and keep the cold-start buffer '
+            'getInitialSharedMedia() reads (setInitialData: true)',
+      );
+      expect(
+        body,
+        isNot(contains('handleUrl(url: url, setInitialData: true)')),
+        reason:
+            'the open-URL hook must not dispatch per-URL through the '
+            'single-URL helper — every URL must be merged by the batch helper',
+      );
 
-        // Declared conformance: addApplicationDelegate: takes
-        // NSObject<FlutterAppLifecycleDelegate>*, so the protocol names the
-        // contract instead of leaving it to memory.
-        expect(
-          macosPlugin,
-          contains(
-            'extension ZuraffaIntentsPlugin: FlutterAppLifecycleDelegate {}',
-          ),
-          reason:
-              'the plugin must declare FlutterAppLifecycleDelegate conformance',
-        );
-      },
-    );
+      // The scheme/file prefix guard now lives inside the batch helper, so
+      // the hook body itself no longer filters — assert the helper does.
+      expect(
+        macosPlugin,
+        contains(r'urls.filter { hasMatchingSchemePrefix(url: $0) }'),
+        reason:
+            'the scheme/file prefix guard must move into the batch helper '
+            'handleUrls(_:setInitialData:)',
+      );
+
+      // Declared conformance: addApplicationDelegate: takes
+      // NSObject<FlutterAppLifecycleDelegate>*, so the protocol names the
+      // contract instead of leaving it to memory.
+      expect(
+        macosPlugin,
+        contains(
+          'extension ZuraffaIntentsPlugin: FlutterAppLifecycleDelegate {}',
+        ),
+        reason:
+            'the plugin must declare FlutterAppLifecycleDelegate conformance',
+      );
+    });
   });
 }
 
