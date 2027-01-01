@@ -20,6 +20,8 @@ const _pluginPath =
     'ios/zuraffa_intents/Sources/zuraffa_intents/ZuraffaIntentsPlugin.swift';
 const _apiPath =
     'ios/zuraffa_intents/Sources/zuraffa_intents/ZuraffaIntentsApi.swift';
+const _macosPluginPath =
+    'macos/zuraffa_intents/Sources/zuraffa_intents/ZuraffaIntentsPlugin.swift';
 
 /// The body of the Swift function whose signature starts with [signature].
 String _functionBody(String path, String signature) {
@@ -115,5 +117,36 @@ void main() {
         );
       },
     );
+  });
+
+  group('macOS recordSentMessage guard (#66)', () {
+    test('the macOS plugin donates through the completion', () {
+      final source = File(_macosPluginPath).readAsStringSync();
+      expect(
+        source,
+        contains('donate(completion:'),
+        reason:
+            'the macOS plugin must donate the INSendMessageIntent through '
+            'the completion, mirroring iOS',
+      );
+      expect(
+        source,
+        contains('completion(nil)'),
+        reason:
+            'a successful macOS donation must still reply through the '
+            'completion with nil, or Dart would never see the success',
+      );
+    });
+
+    test('the macOS plugin carries no not-implemented placeholder', () {
+      final source = File(_macosPluginPath).readAsStringSync();
+      expect(
+        source,
+        isNot(contains('not implemented yet')),
+        reason:
+            'the macOS recordSentMessage placeholder must be replaced by '
+            'the real donation implementation',
+      );
+    });
   });
 }
