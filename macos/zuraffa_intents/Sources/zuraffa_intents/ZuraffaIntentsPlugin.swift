@@ -1,5 +1,6 @@
 import FlutterMacOS
 import Foundation
+import Intents
 import zuraffa_intents_models
 
 public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler,
@@ -181,9 +182,42 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
     }
 
     func recordSentMessage(
-        _ media: SharedMedia?, error: AutoreleasingUnsafeMutablePointer<FlutterError?>
+        _ media: SharedMedia?, completion: @escaping (FlutterError?) -> Void
     ) {
-        // macOS: Intent donation not implemented yet
+        // Create an INSendMessageIntent to donate an intent for a conversation.
+        if let media = media {
+            if #available(macOS 11.0, *) {
+                let groupName = INSpeakableString(
+                    spokenPhrase: media.speakableGroupName ?? "Unknown Contact")
+                let sendMessageIntent = INSendMessageIntent(
+                    recipients: nil, outgoingMessageType: INOutgoingMessageType.outgoingMessageText,
+                    content: nil, speakableGroupName: groupName,
+                    conversationIdentifier: media.conversationIdentifier,
+                    serviceName: media.serviceName, sender: nil, attachments: nil)
+
+                // Add the user's avatar to the intent.
+                if let imagePath = media.imageFilePath {
+                    let imageUrl = URL(fileURLWithPath: imagePath)
+                    let image = INImage.init(url: imageUrl)
+                    sendMessageIntent.setImage(image, forParameterNamed: \.speakableGroupName)
+                }
+
+                // Donate the intent.
+                let interaction = INInteraction(intent: sendMessageIntent, response: nil)
+                interaction.donate(completion: { err in
+                    if err != nil {
+                        completion(FlutterError(code: "NATIVE_ERR", message: "Error: donating insendmessage intent", details: nil))
+                    } else {
+                        print("Successfully donated INSendMessageIntent")
+                        completion(nil)
+                    }
+                })
+            } else {
+                completion(FlutterError(code: "UNSUPPORTED_PLATFORM", message: "Intent donation requires macOS 11.0", details: nil))
+            }
+        } else {
+            completion(FlutterError(code: "NATIVE_ERR", message: "Error: decoding SharedMedia", details: nil))
+        }
     }
 
     public func resetInitialSharedMedia(_ error: AutoreleasingUnsafeMutablePointer<FlutterError?>) {
