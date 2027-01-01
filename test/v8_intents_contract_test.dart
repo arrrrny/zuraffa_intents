@@ -412,6 +412,41 @@ void main() {
     );
   });
 
+  group('cancelled gateway submit', () {
+    test('submit returns Err for every command on a cancelled context, '
+        'including WatchSharesCommand, and never touches the port', () async {
+      final port = MockIntentsPort();
+      final gateway = ShareCommandGateway(port);
+      final context = ZfaContext.root();
+      context.cancellation.cancel('user left');
+
+      final commands = <ShareCommand>[
+        ShareFixtures.receiveInitial(),
+        ShareFixtures.resetInitial(),
+        ShareFixtures.watch(),
+        ShareFixtures.outgoingText(),
+        ShareFixtures.outgoingFiles(),
+        RecordSentMessageCommand(
+          commandId: 'cmd-record',
+          conversationIdentifier: 'c',
+          conversationName: 'n',
+        ),
+      ];
+      for (final command in commands) {
+        final result = await gateway.submit(command, context);
+        expect(result.isErr, isTrue, reason: command.runtimeType.toString());
+        expect(result.errorOrNull?.message, contains('user left'));
+      }
+      expect(port.resetCount, 0);
+      expect(port.sendRecords.isEmpty, isTrue);
+      expect(
+        port.sentMessageRecords.isEmpty,
+        isTrue,
+        reason: 'recordSentMessage was never called either',
+      );
+    });
+  });
+
   group('unsupported platform', () {
     test('the port answers a typed unsupported-platform failure', () async {
       final port = MockIntentsPort(supported: false);
@@ -581,6 +616,24 @@ void main() {
       await module.stop();
       await ZuraffaIntentsPlatform.reset();
       expect(port.disposed, isTrue);
+    });
+
+    test('an owned port stays coherent across stop/start', () async {
+      final module = IntentsModule();
+      await module.start(ZfaContext.root());
+      final owned = module.port;
+      expect(identical(ZuraffaIntentsPlatform.instance, owned), isTrue);
+      await module.stop();
+      expect(identical(ZuraffaIntentsPlatform.instance, module.port), isTrue);
+      expect(
+        identical(module.port, owned),
+        isFalse,
+        reason: 'stop released the owned port and minted one replacement',
+      );
+      await module.start(ZfaContext.root());
+      expect(identical(ZuraffaIntentsPlatform.instance, module.port), isTrue);
+      await module.stop();
+      await ZuraffaIntentsPlatform.reset();
     });
   });
 }

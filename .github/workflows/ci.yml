@@ -155,7 +155,8 @@ jobs:
 
       - name: Install the zfa CLI
         run: |
-          dart pub global activate zuraffa_codegen 8.0.0-dev.70
+          # WORKAROUND(zuraffa_codegen-zfa-dup-field): zuraffa_codegen 8.0.0-dev.52/72/73/74 self-host build fails with a duplicate 'Field' import (zuraffa_codegen#2669, fixed in master, unpublished). Pin to the newest clean 8.0.0-dev.71; bump to the dev.72+ train once a fixed release publishes. See .workarounds/zuraffa_codegen-zfa-dup-field/workaround.md
+          dart pub global activate zuraffa_codegen 8.0.0-dev.71
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
 
       - name: zfa proof check
@@ -184,7 +185,8 @@ jobs:
 
       - name: Install the zfa CLI
         run: |
-          dart pub global activate zuraffa_codegen 8.0.0-dev.70
+          # WORKAROUND(zuraffa_codegen-zfa-dup-field): zuraffa_codegen 8.0.0-dev.52/72/73/74 self-host build fails with a duplicate 'Field' import (zuraffa_codegen#2669, fixed in master, unpublished). Pin to the newest clean 8.0.0-dev.71; bump to the dev.72+ train once a fixed release publishes. See .workarounds/zuraffa_codegen-zfa-dup-field/workaround.md
+          dart pub global activate zuraffa_codegen 8.0.0-dev.71
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
 
       - name: zfa tdd verify --branch
