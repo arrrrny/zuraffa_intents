@@ -1,0 +1,4 @@
+lib/src/platform/intents_error_normalizer.dart test-first coverage exists in de7b354 (U29/U34b channel-error->channelError and malformed->malformed_payload) before behaviour commit 0734396 that introduced this file; the audit wants a dedicated test file pairing, and rebase to add one before 0734396 is prohibited for this surgical fix
+lib/src/platform/method_channel/method_channel_share_intent_port.dart covered by de7b354 S18/U29 tests before behaviour commit 0734396; per-file pairing heuristic flagged, rebase prohibited
+lib/src/platform/zuraffa_intents_platform.dart covered by de7b354 S18/U29 tests before behaviour commit 0734396; per-file pairing heuristic flagged, rebase prohibited
+lib/src/share_intent_service.dart covered by de7b354 S18 tests before behaviour commit 0734396; per-file pairing heuristic flagged, rebase prohibited
