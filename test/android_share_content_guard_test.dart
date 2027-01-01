@@ -17,23 +17,30 @@ const _plugin =
 
 void main() {
   group('android_share_content_independent guard', () {
-    test('Android: attachments and text are read independently of the share type', () {
-      final source = File(_plugin).readAsStringSync();
-      expect(
-        source,
-        contains('val attachments = if (isSend) attachmentsFromIntent(intent) else null'),
-        reason:
-            'the attachment branch must derive attachments from the action, '
-            'not from the text branch',
-      );
-      expect(
-        source,
-        contains('val text = if (isSend) intent.getStringExtra(Intent.EXTRA_TEXT) else null'),
-        reason:
-            'the text branch must derive text from EXTRA_TEXT, not from the '
-            'attachment branch',
-      );
-    });
+    test(
+      'Android: attachments and text are read independently of the share type',
+      () {
+        final source = File(_plugin).readAsStringSync();
+        expect(
+          source,
+          contains(
+            'val attachments = if (isSend) attachmentsFromIntent(intent) else null',
+          ),
+          reason:
+              'the attachment branch must derive attachments from the action, '
+              'not from the text branch',
+        );
+        expect(
+          source,
+          contains(
+            'val text = if (isSend) intent.getStringExtra(Intent.EXTRA_TEXT) else null',
+          ),
+          reason:
+              'the text branch must derive text from EXTRA_TEXT, not from the '
+              'attachment branch',
+        );
+      },
+    );
 
     test('Android: the mutually exclusive text = null assignment is gone', () {
       final source = File(_plugin).readAsStringSync();
@@ -50,14 +57,18 @@ void main() {
       final source = File(_plugin).readAsStringSync();
       expect(
         source,
-        contains('val isSend = intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE'),
+        contains(
+          'val isSend = intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE',
+        ),
         reason:
             'the independent reads must be gated on the send action so a '
             'non-share intent still yields no content/attachments',
       );
       expect(
         source,
-        contains('attachments = if (isSend) attachmentsFromIntent(intent) else null'),
+        contains(
+          'attachments = if (isSend) attachmentsFromIntent(intent) else null',
+        ),
         reason: 'the attachment read stays gated on the send action',
       );
     });
