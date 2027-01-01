@@ -56,7 +56,7 @@ final class ShareDeepLinkIngress {
   /// Routes the cold-start share, if it carries a deep link.
   ///
   /// Answers the media that was routed (or left in place), null when there was
-/// no boot-time share, and the typed [AppFailure] when the read, the
+  /// no boot-time share, and the typed [AppFailure] when the read, the
   /// resolver, the navigation failed. A reset failure that follows a
   /// successful routing is reported on [lastResetFailure], never as an
   /// [Err]: the link was already routed, so surfacing an error invites a

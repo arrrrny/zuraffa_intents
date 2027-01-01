@@ -166,12 +166,14 @@ final class SendTextUseCase {
     Rect? anchor,
     required ZfaContext context,
   }) {
-    return _port.shareText(
-      text: text,
-      subject: subject,
-      anchor: anchor,
-      context: context,
-    );
+    return _port
+        .shareText(
+          text: text,
+          subject: subject,
+          anchor: anchor,
+          context: context,
+        )
+        .then(requireSharePresented);
   }
 }
 
@@ -188,13 +190,15 @@ final class SendFilesUseCase {
     Rect? anchor,
     required ZfaContext context,
   }) {
-    return _port.shareFiles(
-      files: files,
-      subject: subject,
-      mimeHints: mimeHints,
-      anchor: anchor,
-      context: context,
-    );
+    return _port
+        .shareFiles(
+          files: files,
+          subject: subject,
+          mimeHints: mimeHints,
+          anchor: anchor,
+          context: context,
+        )
+        .then(requireSharePresented);
   }
 }
 

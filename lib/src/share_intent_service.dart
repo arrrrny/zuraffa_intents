@@ -136,27 +136,18 @@ class ShareIntentService {
   /// over the registered [ShareSenderPort]. The port's outcome is the
   /// value (`ShareSendResult.success` says the surface was presented);
   /// a thrown channel error and a resolved
-  /// [ShareSendResult.failure] are both the [Err] path
-  /// ([requireSharePresented]).
+  /// [ShareSendResult.failure] are both the [Err] path — the facade's
+  /// single translation seam applies it once (see [_send]).
   Future<Result<ShareSendResult, AppFailure>> shareText({
     required String text,
     String? subject,
     Rect? anchor,
     required ZfaContext context,
   }) {
-    return _guard
-        .run(() async {
-          try {
-            return await senderPort.shareText(
-              text: text,
-              subject: subject,
-              anchor: anchor,
-            );
-          } catch (error, stackTrace) {
-            throw normalizeIntentsError(error, stackTrace);
-          }
-        }, context: context)
-        .then(requireSharePresented);
+    return _send(
+      context,
+      () => senderPort.shareText(text: text, subject: subject, anchor: anchor),
+    );
   }
 
   /// Presents the native share surface for [files] — the outbound seam
@@ -169,15 +160,39 @@ class ShareIntentService {
     Rect? anchor,
     required ZfaContext context,
   }) {
+    return _send(
+      context,
+      () => senderPort.shareFiles(
+        files: files,
+        subject: subject,
+        mimeHints: mimeHints,
+        anchor: anchor,
+      ),
+    );
+  }
+
+  /// The facade's one translation seam: runs [body] under the platform
+  /// call guard, then turns a resolved [ShareSendResult.failure] into the
+  /// kernel [Err] path — the facade owns the [ShareSenderPort] directly,
+  /// so this is its single port boundary.
+  ///
+  /// A thrown sender error is normalized through the repo taxonomy
+  /// ([normalizeIntentsError]) and rethrown as an [AppFailure], which the
+  /// guard passes through unchanged; without that the core guard would map
+  /// a `PlatformException` to `platform_channel_error` instead of the
+  /// intents-specific code (zuraffa_core#362). An aborting-context
+  /// exception is rethrown untouched so the guard still maps it to its
+  /// typed abort failure.
+  Future<Result<ShareSendResult, AppFailure>> _send(
+    ZfaContext context,
+    Future<ShareSendResult> Function() body,
+  ) {
     return _guard
         .run(() async {
           try {
-            return await senderPort.shareFiles(
-              files: files,
-              subject: subject,
-              mimeHints: mimeHints,
-              anchor: anchor,
-            );
+            return await body();
+          } on ZfaContextAbortedException {
+            rethrow;
           } catch (error, stackTrace) {
             throw normalizeIntentsError(error, stackTrace);
           }
