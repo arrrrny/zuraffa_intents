@@ -7,6 +7,7 @@ import '../../domain/entities/shared_media/shared_media.dart';
 import '../../domain/intents/intents_port.dart';
 import '../../domain/intents/share_intent_port.dart';
 import '../wire/share_intents_wire.dart';
+import '../intents_error_normalizer.dart';
 
 /// The platform driver for [ShareIntentPort] — the method-channel
 /// implementation that talks to the ported native plugins (Android/iOS/
@@ -98,6 +99,8 @@ class MethodChannelShareIntentPort implements ShareIntentPort {
         throw IntentsFailure.malformedPayload('$error');
       } on FormatException catch (error) {
         throw IntentsFailure.malformedPayload('$error');
+      } on PlatformException catch (error, stackTrace) {
+        throw normalizeIntentsError(error, stackTrace);
       }
     }, context: context);
   }
@@ -157,9 +160,15 @@ class MethodChannelShareIntentPort implements ShareIntentPort {
           kSharedMediaStreamChannel,
           const StandardMethodCodec(),
           binaryMessenger,
-        ).receiveBroadcastStream().map<SharedMedia>(
-          (event) =>
-              decodeSharedMedia(event, isAppleLikeUriPath: isAppleLikeUriPath),
-        );
+        ).receiveBroadcastStream().map<SharedMedia>((event) {
+          try {
+            return decodeSharedMedia(
+              event,
+              isAppleLikeUriPath: isAppleLikeUriPath,
+            );
+          } catch (error, stackTrace) {
+            throw normalizeIntentsError(error, stackTrace);
+          }
+        });
   }
 }
