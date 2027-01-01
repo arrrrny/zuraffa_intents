@@ -199,44 +199,38 @@ void main() {
       expect(navigation.opened, isEmpty);
     });
 
-    test(
-      'a reset failure after routing answers Ok(media) and records lastResetFailure',
-      () async {
-        final intents = _ScriptedPort(
-          [Ok<SharedMedia?, AppFailure>(deepLink)],
-          Err<void, AppFailure>(IntentsFailure.channelError('no channel')),
-        );
-        final navigation = _RecordingNavigation();
-        final ingress = ShareDeepLinkIngress(
-          intents: intents,
-          navigation: navigation,
-        );
+    test('a reset failure after routing answers Ok(media) and records lastResetFailure', () async {
+      final intents = _ScriptedPort([
+        Ok<SharedMedia?, AppFailure>(deepLink),
+      ], Err<void, AppFailure>(IntentsFailure.channelError('no channel')));
+      final navigation = _RecordingNavigation();
+      final ingress = ShareDeepLinkIngress(
+        intents: intents,
+        navigation: navigation,
+      );
 
-        final result = await ingress.handleColdStart(ZfaContext.root());
+      final result = await ingress.handleColdStart(ZfaContext.root());
 
-        // The deep link was routed, so a reset failure must not surface as
-        // Err: that invites a retry (or a next cold start) to navigate twice.
-        expect(result.isErr, isFalse);
-        expect(result.valueOrNull, deepLink);
-        expect(navigation.opened, hasLength(1));
-        expect(
-          navigation.opened.single,
-          Uri.parse('https://app.zuraffa.com/scan/abc?page=2'),
-        );
-        expect(intents.resets, 1);
-      },
-    );
+      // The deep link was routed, so a reset failure must not surface as
+      // Err: that invites a retry (or a next cold start) to navigate twice.
+      expect(result.isErr, isFalse);
+      expect(result.valueOrNull, deepLink);
+      expect(navigation.opened, hasLength(1));
+      expect(
+        navigation.opened.single,
+        Uri.parse('https://app.zuraffa.com/scan/abc?page=2'),
+      );
+      expect(intents.resets, 1);
+      expect(ingress.lastResetFailure?.code, IntentsFailureCodes.channelError);
+    });
 
     test(
       'a second handleColdStart after a reset failure does not re-route',
       () async {
-        final intents = _ScriptedPort(
-          [
-            Ok<SharedMedia?, AppFailure>(deepLink),
-            const Ok<SharedMedia?, AppFailure>(null),
-          ],
-          Err<void, AppFailure>(IntentsFailure.channelError('no channel')),
-        );
+        final intents = _ScriptedPort([
+          Ok<SharedMedia?, AppFailure>(deepLink),
+          const Ok<SharedMedia?, AppFailure>(null),
+        ], Err<void, AppFailure>(IntentsFailure.channelError('no channel')));
         final navigation = _RecordingNavigation();
         final ingress = ShareDeepLinkIngress(
           intents: intents,

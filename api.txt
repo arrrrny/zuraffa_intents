@@ -282,8 +282,10 @@ package:zuraffa_intents/zuraffa_intents.dart:
     corruptMaps (static method: List<Map<String, Object?>> Function())
     validMap (static method: Map<String, Object?> Function({int seed = 0}))
   ShareDeepLinkIngress (class extends Object, final):
-    new (const constructor: ShareDeepLinkIngress Function({required IntentsPort intents, required ZfaNavigationPort navigation, Uri? Function(SharedMedia) resolve = defaultShareDeepLinkResolver}))
+    new (constructor: ShareDeepLinkIngress Function({required IntentsPort intents, required ZfaNavigationPort navigation, Uri? Function(SharedMedia) resolve = defaultShareDeepLinkResolver}))
     intents (getter: IntentsPort)
+    lastResetFailure (getter: AppFailure?)
+    lastResetFailure= (setter: AppFailure?)
     navigation (getter: ZfaNavigationPort)
     resolve (getter: Uri? Function(SharedMedia))
     handleColdStart (method: Future<Result<SharedMedia?, AppFailure>> Function(ZfaContext))
