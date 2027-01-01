@@ -32,7 +32,7 @@ matrices 0 SURVIVED on both).
 | -------- | ------ | -------------- |
 | Android  | ✅ full | Kotlin plugin (`ZuraffaIntentsPlugin`) — share-sheet intents, shortcuts |
 | iOS      | ✅ full | Swift plugin (SPM + CocoaPods) — URL-scheme shares, INSendMessageIntent donation |
-| macOS    | ✅ full | Swift plugin (SPM + CocoaPods) — same wire contract |
+| macOS    | ✅ full | Swift plugin (SPM + CocoaPods) — same wire contract; Intent donation on macOS 11+ |
 
 Outbound sends (`shareText`/`shareFiles`) are covered on all three platforms —
 they ride `share_plus`, kept as an internal implementation detail of this
