@@ -207,6 +207,11 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
     Rect? anchor,
     required ZfaContext context,
   }) {
+    if (!_supported) {
+      return Future<Result<ShareSendResult, AppFailure>>.value(
+        Err<ShareSendResult, AppFailure>(IntentsFailure.unsupportedPlatform()),
+      );
+    }
     return _guard<ShareSendResult>(
       context,
       () => _outbound.shareText(text: text, subject: subject, anchor: anchor),
@@ -221,6 +226,11 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
     Rect? anchor,
     required ZfaContext context,
   }) {
+    if (!_supported) {
+      return Future<Result<ShareSendResult, AppFailure>>.value(
+        Err<ShareSendResult, AppFailure>(IntentsFailure.unsupportedPlatform()),
+      );
+    }
     return _guard<ShareSendResult>(
       context,
       () => _outbound.shareFiles(
