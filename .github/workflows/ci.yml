@@ -155,7 +155,16 @@ jobs:
 
       - name: Install the zfa CLI
         run: |
-          dart pub global activate zuraffa_codegen 8.0.0-dev.52
+          # zuraffa_codegen 8.0.0-dev.52 does not compile against
+          # zorphy_annotation 3.11.9 — its sources import Field from both
+          # code_builder and zorphy_annotation's query/field.dart, and 3.11.9
+          # added that export. Build the CLI against 3.11.8 (its release);
+          # the repo itself stays on 3.11.9.
+          TMP="$(mktemp -d)"
+          cd "$TMP"
+          printf 'name: zfa_build\nenvironment:\n  sdk: ^3.14.0\ndependencies:\n  zuraffa_codegen: 8.0.0-dev.52\ndependency_overrides:\n  zorphy_annotation: 3.11.8\n' > pubspec.yaml
+          dart pub get
+          dart compile exe "$HOME/.pub-cache/hosted/pub.dev/zuraffa_codegen-8.0.0-dev.52/bin/zfa.dart" -o "$HOME/.pub-cache/bin/zfa"
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
 
       - name: zfa proof check
@@ -184,7 +193,16 @@ jobs:
 
       - name: Install the zfa CLI
         run: |
-          dart pub global activate zuraffa_codegen 8.0.0-dev.52
+          # zuraffa_codegen 8.0.0-dev.52 does not compile against
+          # zorphy_annotation 3.11.9 — its sources import Field from both
+          # code_builder and zorphy_annotation's query/field.dart, and 3.11.9
+          # added that export. Build the CLI against 3.11.8 (its release);
+          # the repo itself stays on 3.11.9.
+          TMP="$(mktemp -d)"
+          cd "$TMP"
+          printf 'name: zfa_build\nenvironment:\n  sdk: ^3.14.0\ndependencies:\n  zuraffa_codegen: 8.0.0-dev.52\ndependency_overrides:\n  zorphy_annotation: 3.11.8\n' > pubspec.yaml
+          dart pub get
+          dart compile exe "$HOME/.pub-cache/hosted/pub.dev/zuraffa_codegen-8.0.0-dev.52/bin/zfa.dart" -o "$HOME/.pub-cache/bin/zfa"
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
 
       - name: zfa tdd verify --branch
