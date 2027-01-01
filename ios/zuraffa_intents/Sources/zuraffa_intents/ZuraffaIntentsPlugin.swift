@@ -309,7 +309,7 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
     }
 
     func recordSentMessage(
-        _ media: SharedMedia?, error: AutoreleasingUnsafeMutablePointer<FlutterError?>
+        _ media: SharedMedia?, completion: @escaping (FlutterError?) -> Void
     ) {
         // Create an INSendMessageIntent to donate an intent for a conversation with Juan Chavez.
         if let media = media {
@@ -333,17 +333,15 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
                 let interaction = INInteraction(intent: sendMessageIntent, response: nil)
                 interaction.donate(completion: { err in
                     if err != nil {
-                        error.pointee = FlutterError.init(
-                            code: "NATIVE_ERR", message: "Error: donating insendmessage intent",
-                            details: nil)
+                        completion(FlutterError(code: "NATIVE_ERR", message: "Error: donating insendmessage intent", details: nil))
                     } else {
                         print("Successfully donated INSendMessageIntent")
+                        completion(nil)
                     }
                 })
             }
         } else {
-            error.pointee = FlutterError.init(
-                code: "NATIVE_ERR", message: "Error: decoding SharedMedia", details: nil)
+            completion(FlutterError(code: "NATIVE_ERR", message: "Error: decoding SharedMedia", details: nil))
         }
     }
 

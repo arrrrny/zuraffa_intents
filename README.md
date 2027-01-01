@@ -210,8 +210,12 @@ See the source plugin's setup guide; the flow is unchanged.
 ### Android notes
 
 `recordSentMessage` donates dynamic shortcuts (conversation id, label,
-person icon from `conversationImageFilePath`); the receiving activity is
-resolved as `<packageName>.MainActivity`.
+person icon from `conversationImageFilePath`); the receiving activity is the
+host app's launchable activity, resolved via
+`PackageManager.getLaunchIntentForPackage` (any `applicationIdSuffix`,
+sub-package, or launcher-activity name works). A host app that declares no
+launchable activity receives a typed `AppFailure` with code
+`NO_LAUNCH_ACTIVITY` instead of an escaped `ClassNotFoundException`.
 
 ## What the TDD evidence pins (specs/002-publishable-plugin)
 
