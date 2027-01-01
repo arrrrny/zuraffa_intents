@@ -10,19 +10,31 @@ import '../domain/intents/intents_port.dart';
 import '../domain/outbound/share_sender_port.dart';
 import 'share_fixtures.dart';
 
+/// The sentinel that distinguishes an omitted [initial] from an explicit
+/// `initial: null`: omitting it seeds [ShareFixtures.incomingText], passing
+/// null explicitly leaves the boot-time share absent while [liveShares] still
+/// emit.
+const Object _unsetInitial = Object();
+
 /// The deterministic mock of [IntentsPort].
 ///
 /// It plays the platform role in tests: [policy] selects the outcome shape
 /// ([MockScenarioPolicy] from `package:zuraffa_core/testing.dart`), the
 /// fixtures are the [ShareFixtures] literals, and every call is recorded so a
 /// test can assert the exact traffic. It never touches a channel.
+///
+/// Omitting `initial` seeds [ShareFixtures.incomingText]; passing
+/// `initial: null` explicitly leaves the boot-time share absent while
+/// [liveShares] still emit.
 final class MockIntentsPort implements IntentsPort {
   MockIntentsPort({
     this.policy = MockScenarioPolicy.happyPath,
-    SharedMedia? initial,
+    Object? initial = _unsetInitial,
     List<SharedMedia>? liveShares,
     this.supported = true,
-  }) : _pending = initial ?? ShareFixtures.incomingText(),
+  }) : _pending = identical(initial, _unsetInitial)
+         ? ShareFixtures.incomingText()
+         : initial as SharedMedia?,
        _live = List<SharedMedia>.of(liveShares ?? ShareFixtures.liveShares()) {
     _controller = StreamController<SharedMedia>.broadcast(
       onListen: () {

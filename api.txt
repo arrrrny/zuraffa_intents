@@ -652,7 +652,7 @@ package:zuraffa_intents/tdd/002-publishable-plugin/u9_subject.dart:
   subjectU9@2 (function: ShareIntentService Function())
 package:zuraffa_intents/testing.dart:
   MockIntentsPort (class extends Object implements IntentsPort, final):
-    new (constructor: MockIntentsPort Function({SharedMedia? initial, List<SharedMedia>? liveShares, MockScenarioPolicy policy = MockScenarioPolicy.happyPath, bool supported = true}))
+    new (constructor: MockIntentsPort Function({Object? initial = Object(), List<SharedMedia>? liveShares, MockScenarioPolicy policy = MockScenarioPolicy.happyPath, bool supported = true}))
     initialReads (getter: int)
     initialReads= (setter: int)
     isSupported (getter: bool)
