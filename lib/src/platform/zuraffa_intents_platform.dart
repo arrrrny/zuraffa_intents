@@ -102,7 +102,10 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
   /// The boundary policy for one thrown platform error: the closed
   /// [AppFailure] vocabulary, shared by the outbound [Result] methods and the
   /// live stream so no raw channel error reaches a caller.
-  static AppFailure _normalize(Object error, [StackTrace? stackTrace]) {
+  static AppFailure normalizePlatformError(
+    Object error, [
+    StackTrace? stackTrace,
+  ]) {
     if (error is AppFailure) return error;
     if (error is MissingPluginException) {
       return IntentsFailure.unsupportedPlatform('$error');
@@ -138,7 +141,7 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
     } on ZfaContextAbortedException catch (aborted) {
       return Err<T, AppFailure>(aborted.failure);
     } catch (error, stackTrace) {
-      return Err<T, AppFailure>(_normalize(error, stackTrace));
+      return Err<T, AppFailure>(normalizePlatformError(error, stackTrace));
     }
   }
 
@@ -155,7 +158,7 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
     try {
       return await call();
     } catch (error, stackTrace) {
-      return Err<T, AppFailure>(_normalize(error, stackTrace));
+      return Err<T, AppFailure>(normalizePlatformError(error, stackTrace));
     }
   }
 
@@ -264,7 +267,10 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
           },
           onError: (Object error, StackTrace stackTrace) {
             if (closed) return;
-            controller.addError(_normalize(error, stackTrace), stackTrace);
+            controller.addError(
+              normalizePlatformError(error, stackTrace),
+              stackTrace,
+            );
           },
           onDone: finish,
         );
