@@ -47,9 +47,14 @@ class ZuraffaIntentsPlugin: FlutterPlugin, Messages.ZuraffaIntentsApi, EventChan
     result?.success(initialMedia)
   }
 
-  override fun recordSentMessage(media: Messages.SharedMedia) {
+  override fun recordSentMessage(media: Messages.SharedMedia, result: Messages.Result<Void>) {
     val packageName = applicationContext.packageName
-    val intent = Intent(applicationContext, Class.forName("$packageName.MainActivity")).apply {
+    val launch = applicationContext.packageManager.getLaunchIntentForPackage(packageName)
+    if (launch == null) {
+      result.error(FlutterError(code = "NO_LAUNCH_ACTIVITY", message = "Host app declares no launchable activity for $packageName", details = null))
+      return
+    }
+    val intent = Intent(launch).apply {
       action = Intent.ACTION_SEND
       putExtra("conversationIdentifier", media.conversationIdentifier)
     }
@@ -77,6 +82,7 @@ class ZuraffaIntentsPlugin: FlutterPlugin, Messages.ZuraffaIntentsApi, EventChan
     val shortcut = shortcutBuilder.build()
 
     ShortcutManagerCompat.addDynamicShortcuts(applicationContext, listOf(shortcut))
+    result.success(null)
   }
 
   override fun resetInitialSharedMedia() {
