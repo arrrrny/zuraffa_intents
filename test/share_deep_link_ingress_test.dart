@@ -30,6 +30,46 @@ final class _RecordingNavigation implements ZfaNavigationPort {
   );
 }
 
+/// A scripted [IntentsPort]: queued boot reads and a fixed reset outcome.
+///
+/// [MockIntentsPort]'s single scenario policy applies to every call, so it
+/// cannot fail the reset alone; this port pins the exact traffic a reset
+/// failure after a successful routing needs.
+final class _ScriptedPort implements IntentsPort {
+  _ScriptedPort(this._reads, this._resetResult);
+
+  final List<Result<SharedMedia?, AppFailure>> _reads;
+  final Result<void, AppFailure> _resetResult;
+  int _readIndex = 0;
+
+  /// How many resets were served.
+  int resets = 0;
+
+  @override
+  Future<Result<SharedMedia?, AppFailure>> getInitialSharedMedia(
+    ZfaContext context,
+  ) async {
+    final read = _readIndex < _reads.length
+        ? _reads[_readIndex]
+        : const Ok<SharedMedia?, AppFailure>(null);
+    _readIndex++;
+    return read;
+  }
+
+  @override
+  Future<Result<void, AppFailure>> resetInitialSharedMedia(
+    ZfaContext context,
+  ) async {
+    resets++;
+    return _resetResult;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
+    '${invocation.memberName} is not part of this test',
+  );
+}
+
 void main() {
   final deepLink = SharedMedia.fromTrusted(
     content: 'https://app.zuraffa.com/scan/abc?page=2',
@@ -158,6 +198,59 @@ void main() {
       expect(result.isErr, isTrue);
       expect(navigation.opened, isEmpty);
     });
+
+    test(
+      'a reset failure after routing answers Ok(media) and records lastResetFailure',
+      () async {
+        final intents = _ScriptedPort(
+          [Ok<SharedMedia?, AppFailure>(deepLink)],
+          Err<void, AppFailure>(IntentsFailure.channelError('no channel')),
+        );
+        final navigation = _RecordingNavigation();
+        final ingress = ShareDeepLinkIngress(
+          intents: intents,
+          navigation: navigation,
+        );
+
+        final result = await ingress.handleColdStart(ZfaContext.root());
+
+        // The deep link was routed, so a reset failure must not surface as
+        // Err: that invites a retry (or a next cold start) to navigate twice.
+        expect(result.isErr, isFalse);
+        expect(result.valueOrNull, deepLink);
+        expect(navigation.opened, hasLength(1));
+        expect(
+          navigation.opened.single,
+          Uri.parse('https://app.zuraffa.com/scan/abc?page=2'),
+        );
+        expect(intents.resets, 1);
+      },
+    );
+
+    test(
+      'a second handleColdStart after a reset failure does not re-route',
+      () async {
+        final intents = _ScriptedPort(
+          [
+            Ok<SharedMedia?, AppFailure>(deepLink),
+            const Ok<SharedMedia?, AppFailure>(null),
+          ],
+          Err<void, AppFailure>(IntentsFailure.channelError('no channel')),
+        );
+        final navigation = _RecordingNavigation();
+        final ingress = ShareDeepLinkIngress(
+          intents: intents,
+          navigation: navigation,
+        );
+
+        await ingress.handleColdStart(ZfaContext.root());
+        final second = await ingress.handleColdStart(ZfaContext.root());
+
+        // The share is gone on the second read: nothing is routed twice.
+        expect(second.valueOrNull, isNull);
+        expect(navigation.opened, hasLength(1));
+      },
+    );
 
     test('a custom resolver decides what a share means', () async {
       final media = SharedMedia.fromTrusted(content: 'not a link');
