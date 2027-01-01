@@ -1,0 +1,5 @@
+# Machine-local Spec Kit state: .specify/feature.json is committed but must
+# not ship in the published archive. It is un-ignored in .specify/.gitignore
+# because a checked-in-but-gitignored file fails `dart pub publish --dry-run`
+# (precedent: arrrrny/zuraffa_mutation_test/.pubignore).
+.specify/feature.json

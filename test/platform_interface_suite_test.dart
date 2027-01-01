@@ -637,6 +637,82 @@ void main() {
       );
     });
 
+    test(
+      'U32b: sharedMediaStream rides the injected BinaryMessenger',
+      () async {
+        final binding = TestDefaultBinaryMessengerBinding.instance;
+        const eventChannelName =
+            'dev.zuraffa.zuraffa_intents/sharedMediaStream';
+
+        // A messenger that is NOT the default: only an independent messenger
+        // makes the buggy port (which always rides the default) fail here —
+        // injecting the default would be a mask. The pinned SDK sends the
+        // EventChannel 'listen' invoke through the DEFAULT messenger even when
+        // the EventChannel carries an injected one (platform_channel.dart:693
+        // builds MethodChannel(name, codec) with the default), so answer that
+        // invoke on the default to keep activation clean; it carries no events
+        // and cannot mask the bug — the events are pushed on the injected
+        // messenger below, which is the thing under test.
+        final injected = _MockBinaryMessenger();
+        binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          const MethodChannel(eventChannelName),
+          (call) async => call.method == 'listen'
+              ? const StandardMethodCodec().encodeSuccessEnvelope(null)
+              : null,
+        );
+
+        final port = MethodChannelShareIntentPort(binaryMessenger: injected);
+        injected.setMockMethodCallHandler(
+          eventChannelName,
+          (call) async => call.method == 'listen'
+              ? const StandardMethodCodec().encodeSuccessEnvelope(null)
+              : null,
+        );
+
+        final received = <SharedMedia>[];
+        final subscription = port.sharedMediaStream.listen(received.add);
+        await Future<void>.delayed(Duration.zero);
+
+        // The same nine-key media envelope U32 pushes — but on the INJECTED
+        // messenger, which the fixed port must route the EventChannel to.
+        final eventBytes = const StandardMethodCodec().encodeSuccessEnvelope(
+          <Object?, Object?>{
+            'attachments': [
+              <Object?, Object?>{
+                'path': 'file:///var/mobile/pic%20name.jpg',
+                'type': 0,
+              },
+            ],
+            'recipientIdentifiers': null,
+            'conversationIdentifier': null,
+            'content': 'live share',
+            'speakableGroupName': null,
+            'serviceName': null,
+            'senderIdentifier': null,
+            'imageFilePath': null,
+            'subject': null,
+          },
+        );
+        await injected.emitPlatformMessage(eventChannelName, eventBytes);
+
+        await Future<void>.delayed(Duration.zero);
+        expect(received, hasLength(1));
+        expect(received[0].content, 'live share');
+        expect(
+          received[0].attachments![0].path,
+          _isAppleLikeHost
+              ? 'file:///var/mobile/pic name.jpg'
+              : 'file:///var/mobile/pic%20name.jpg',
+        );
+
+        await subscription.cancel();
+        binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          const MethodChannel(eventChannelName),
+          null,
+        );
+      },
+    );
+
     test('U33: sharedMediaStream is a lazy singleton per port instance — '
         'repeated access yields the identical stream', () {
       final port = MethodChannelShareIntentPort();
@@ -707,11 +783,17 @@ void main() {
       final platformService = ShareIntentService.platform();
       expect(platformService.port, isA<MethodChannelShareIntentPort>());
 
+      final injectedMessenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       final injected = ShareIntentService.platform(
-        binaryMessenger:
-            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger,
+        binaryMessenger: injectedMessenger,
       );
       expect(injected.port, isA<MethodChannelShareIntentPort>());
+      expect(
+        (injected.port as MethodChannelShareIntentPort).binaryMessenger,
+        same(injectedMessenger),
+        reason: 'the facade must forward the injected messenger onto the port',
+      );
 
       final plain = ShareIntentService();
       expect(plain.port, isA<InMemoryShareIntentAdapter>());
@@ -1146,6 +1228,61 @@ void main() {
       },
     );
   });
+}
+
+/// A minimal platform-side messenger for tests that need a channel wired to a
+/// SPECIFIC messenger other than the default: it answers Dart→platform method
+/// calls from a mock table and delivers platform→Dart events on demand via
+/// [emitPlatformMessage]. The default messenger cannot express "this port used
+/// its injected messenger" when the injected one *is* the default, so a
+/// discriminating regression test needs an independent messenger.
+class _MockBinaryMessenger extends BinaryMessenger {
+  final _methodHandlers = <String, Future<Object?> Function(MethodCall)>{};
+  final _incomingHandlers = <String, MessageHandler?>{};
+
+  /// Simulates the platform answering a Dart→platform method call.
+  @override
+  Future<ByteData?>? send(String channel, ByteData? message) async {
+    final handler = _methodHandlers[channel];
+    if (handler == null || message == null) return null;
+    final codec = const StandardMethodCodec();
+    return codec.encodeSuccessEnvelope(
+      await handler(codec.decodeMethodCall(message)),
+    );
+  }
+
+  /// Registers the Dart-side handler for platform→Dart events — what
+  /// [EventChannel.receiveBroadcastStream] installs when given this messenger.
+  @override
+  void setMessageHandler(String channel, MessageHandler? handler) {
+    _incomingHandlers[channel] = handler;
+  }
+
+  /// Simulates the platform pushing `message` onto `channel`.
+  Future<void> emitPlatformMessage(String channel, ByteData message) async {
+    final handler = _incomingHandlers[channel];
+    if (handler != null) await handler(message);
+  }
+
+  /// Registers a Dart→platform mock method-call handler (mirrors the default
+  /// messenger's `setMockMethodCallHandler`).
+  void setMockMethodCallHandler(
+    String channel,
+    Future<Object?> Function(MethodCall call) handler,
+  ) {
+    _methodHandlers[channel] = handler;
+  }
+
+  @override
+  Future<void> handlePlatformMessage(
+    String channel,
+    ByteData? data,
+    PlatformMessageResponseCallback? callback,
+  ) async {
+    final handler = _incomingHandlers[channel];
+    if (handler != null) await handler(data);
+    callback?.call(null);
+  }
 }
 
 /// A platform-shaped class that never went through the package token.

@@ -32,7 +32,7 @@ Uri? defaultShareDeepLinkResolver(SharedMedia media) {
 /// the ingress only consumes what it routed. A navigation refusal keeps the
 /// share too, so a transient router failure does not lose the link.
 final class ShareDeepLinkIngress {
-  const ShareDeepLinkIngress({
+  ShareDeepLinkIngress({
     required this.intents,
     required this.navigation,
     this.resolve = defaultShareDeepLinkResolver,
@@ -48,14 +48,22 @@ final class ShareDeepLinkIngress {
   /// when it is an absolute URI).
   final ShareDeepLinkResolver resolve;
 
+  /// The last reset failure that followed a successful routing, if any.
+  /// App-side telemetry reads it; a non-null value means the share is still
+  /// buffered natively.
+  AppFailure? lastResetFailure;
+
   /// Routes the cold-start share, if it carries a deep link.
   ///
   /// Answers the media that was routed (or left in place), null when there was
-  /// no boot-time share, and the typed [AppFailure] when the read, the
-  /// navigation or the reset failed.
+  /// no boot-time share, and the typed [AppFailure] when the read or the
+  /// navigation failed. A reset failure that follows a successful routing is
+  /// reported on [lastResetFailure], never as an [Err]: the link was already
+  /// routed, so surfacing an error invites a retry that navigates it twice.
   Future<Result<SharedMedia?, AppFailure>> handleColdStart(
     ZfaContext context,
   ) async {
+    lastResetFailure = null;
     final read = await intents.getInitialSharedMedia(context);
     final media = read.valueOrNull;
     if (read.isErr || media == null) return read;
@@ -70,7 +78,7 @@ final class ShareDeepLinkIngress {
 
     final reset = await intents.resetInitialSharedMedia(context);
     if (reset case Err<void, AppFailure>(:final failure)) {
-      return Err<SharedMedia?, AppFailure>(failure);
+      lastResetFailure = failure;
     }
     return Ok<SharedMedia?, AppFailure>(media);
   }

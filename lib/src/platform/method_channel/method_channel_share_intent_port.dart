@@ -29,8 +29,8 @@ class MethodChannelShareIntentPort implements ShareIntentPort {
   MethodChannelShareIntentPort({this.binaryMessenger, this.isAppleLikeUriPath});
 
   /// The messenger the API channels ride (null → the default messenger).
-  /// Scopes to the pigeon `BasicMessageChannel`s; the `EventChannel` always
-  /// rides the default messenger in this Flutter SDK.
+  /// Scopes to the pigeon `BasicMessageChannel`s and the `EventChannel` alike
+  /// (Flutter's `EventChannel` accepts a `BinaryMessenger`).
   final BinaryMessenger? binaryMessenger;
 
   /// Overrides the apple-like attachment-path predicate (tests, custom
@@ -155,9 +155,12 @@ class MethodChannelShareIntentPort implements ShareIntentPort {
 
   @override
   Stream<SharedMedia> get sharedMediaStream {
-    return _sharedMediaStream ??= EventChannel(kSharedMediaStreamChannel)
-        .receiveBroadcastStream()
-        .map<SharedMedia>((event) {
+    return _sharedMediaStream ??=
+        EventChannel(
+          kSharedMediaStreamChannel,
+          const StandardMethodCodec(),
+          binaryMessenger,
+        ).receiveBroadcastStream().map<SharedMedia>((event) {
           try {
             return decodeSharedMedia(
               event,

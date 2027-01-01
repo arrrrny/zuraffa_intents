@@ -52,11 +52,23 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
     // By Adding bundle id to prefix, we'll ensure that the correct application will be openned
     // - found the issue while developing multiple applications using this library, after "application(_:open:options:)" is called, the first app using this librabry (first app by bundle id alphabetically) is opened
     public func hasMatchingSchemePrefix(url: URL?) -> Bool {
-        if let url = url, let appDomain = Bundle.main.bundleIdentifier {
-            return url.absoluteString.hasPrefix("\(self.customSchemePrefix)-\(appDomain)")
-                || url.absoluteString.hasPrefix("file://")
-        }
-        return false
+        guard let url = url else { return false }
+        if let appDomain = Bundle.main.bundleIdentifier,
+           url.absoluteString.hasPrefix("\(customSchemePrefix)-\(appDomain)") { return true }
+        return isContainerFileURL(url)
+    }
+
+    // A file:// URL is a share only when it points inside this plugin's App
+    // Group container — that is where ShareIntentIosViewController.getNewFileUrl
+    // writes. Any other file:// URL (routed by another plugin or a
+    // document-open flow) must fall through to the other handlers instead of
+    // being swallowed as a share (#78).
+    private func isContainerFileURL(_ url: URL) -> Bool {
+        guard url.isFileURL else { return false }
+        let appGroupId = (Bundle.main.object(forInfoDictionaryKey: "AppGroupId") as? String)
+            ?? "group.\(Bundle.main.bundleIdentifier!)"
+        guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupId) else { return false }
+        return url.path.hasPrefix(container.path)
     }
 
     // This is the function called on app startup with a shared link if the app had been closed already.
@@ -206,19 +218,54 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
             }
 
             if let media = sharedMedia {
-                media.attachments?.forEach { $0.path = getAbsolutePath(for: $0.path) ?? $0.path }
+                // Publish the media before its paths are resolved. SharedMedia
+                // and SharedAttachment are reference types (classes), so the
+                // background asset resolution below mutates this same instance
+                // and a later getInitialSharedMedia read observes the paths.
                 latestMedia = media
                 if setInitialData {
                     initialMedia = media
                 }
-                let map = media.toDictionary()
-                eventSink?(map)
+
+                let localPaths = media.attachments?.map { $0.path } ?? []
+                let needsAsset = localPaths.contains { !isLocalPath($0) }
+
+                if needsAsset {
+                    // A PHAsset identifier needs requestContentEditingInput
+                    // with iCloud network access, which can take seconds to
+                    // minutes. Never run that blocking fetch on the main
+                    // thread: resolve off the main queue, then deliver the
+                    // event on the main queue.
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        media.attachments?.forEach {
+                            $0.path = self.getAbsolutePath(for: $0.path) ?? $0.path
+                        }
+                        DispatchQueue.main.async {
+                            self.eventSink?(media.toDictionary())
+                        }
+                    }
+                } else {
+                    // Already-local paths resolve synchronously (file:// prefix
+                    // stripping only) and cannot block on the network.
+                    media.attachments?.forEach {
+                        $0.path = getAbsolutePath(for: $0.path) ?? $0.path
+                    }
+                    eventSink?(media.toDictionary())
+                }
 
                 return true
             }
         }
         latestMedia = nil
         return false
+    }
+
+    /// Returns whether `identifier` is already a local filesystem path that
+    /// `getAbsolutePath(for:)` resolves without a PHAsset fetch. The prefixes
+    /// mirror the synchronous fast path in `getAbsolutePath(for:)`.
+    private func isLocalPath(_ identifier: String) -> Bool {
+        identifier.starts(with: "file://") || identifier.starts(with: "/var/mobile/Media")
+            || identifier.starts(with: "/private/var/mobile")
     }
 
     private func getAbsolutePath(for identifier: String) -> String? {
@@ -237,6 +284,11 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
     }
 
     private func getFullSizeImageURLAndOrientation(for asset: PHAsset) -> (String?, Int) {
+        // This blocks the calling thread on a semaphore until the
+        // content-editing request completes, including possible iCloud
+        // network access. It must never run on the main thread; handleUrl
+        // invokes this path from a background queue for asset identifiers.
+        dispatchPrecondition(condition: .notOnQueue(.main))
         var url: String? = nil
         var orientation: Int = 0
         let semaphore = DispatchSemaphore(value: 0)
@@ -251,6 +303,16 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
         return (url, orientation)
     }
 
+    /// Returns the media captured at launch, if any.
+    ///
+    /// PHAsset-backed attachment paths are resolved asynchronously off the
+    /// main thread (see `handleUrl`): `initialMedia` is published first with
+    /// the asset local identifier as its `path`, then the same
+    /// `SharedMedia`/`SharedAttachment` class instances are mutated in place
+    /// once the content-editing input fetch finishes. An early read can
+    /// therefore observe the unresolved identifier; a read after the
+    /// background resolution (and the corresponding stream event) observes
+    /// the resolved file path.
     func getInitialSharedMedia(_ error: AutoreleasingUnsafeMutablePointer<FlutterError?>)
         -> SharedMedia?
     {
@@ -259,7 +321,7 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
     }
 
     func recordSentMessage(
-        _ media: SharedMedia?, error: AutoreleasingUnsafeMutablePointer<FlutterError?>
+        _ media: SharedMedia?, completion: @escaping (FlutterError?) -> Void
     ) {
         // Create an INSendMessageIntent to donate an intent for a conversation with Juan Chavez.
         if let media = media {
@@ -283,17 +345,15 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
                 let interaction = INInteraction(intent: sendMessageIntent, response: nil)
                 interaction.donate(completion: { err in
                     if err != nil {
-                        error.pointee = FlutterError.init(
-                            code: "NATIVE_ERR", message: "Error: donating insendmessage intent",
-                            details: nil)
+                        completion(FlutterError(code: "NATIVE_ERR", message: "Error: donating insendmessage intent", details: nil))
                     } else {
                         print("Successfully donated INSendMessageIntent")
+                        completion(nil)
                     }
                 })
             }
         } else {
-            error.pointee = FlutterError.init(
-                code: "NATIVE_ERR", message: "Error: decoding SharedMedia", details: nil)
+            completion(FlutterError(code: "NATIVE_ERR", message: "Error: decoding SharedMedia", details: nil))
         }
     }
 
@@ -309,11 +369,11 @@ extension URL {
         var queryStrings = [String: String]()
         for pair in query.components(separatedBy: "&") {
 
-            let key = pair.components(separatedBy: "=")[0]
-
+            let components = pair.components(separatedBy: "=")
+            guard components.count > 1 else { continue }
+            let key = components[0]
             let value =
-                pair
-                .components(separatedBy: "=")[1]
+                components[1]
                 .replacingOccurrences(of: "+", with: " ")
                 .removingPercentEncoding ?? ""
 

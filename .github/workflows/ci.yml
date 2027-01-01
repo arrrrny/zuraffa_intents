@@ -155,6 +155,7 @@ jobs:
 
       - name: Install the zfa CLI
         run: |
+          # WORKAROUND(zuraffa-codegen-field-import): https://github.com/arrrrny/zuraffa/issues/2716 - .workarounds/zuraffa-codegen-field-import/workaround.md - pin zuraffa_codegen 8.0.0-dev.71 (newest building); dev.72/74 do not build (ambiguous Field import, #2716).
           dart pub global activate zuraffa_codegen 8.0.0-dev.71
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
 
@@ -184,6 +185,7 @@ jobs:
 
       - name: Install the zfa CLI
         run: |
+          # WORKAROUND(zuraffa-codegen-field-import): https://github.com/arrrrny/zuraffa/issues/2716 - .workarounds/zuraffa-codegen-field-import/workaround.md - pin zuraffa_codegen 8.0.0-dev.71 (newest building); dev.72/74 do not build (ambiguous Field import, #2716).
           dart pub global activate zuraffa_codegen 8.0.0-dev.71
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
 

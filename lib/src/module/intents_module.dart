@@ -80,13 +80,14 @@ final class IntentsModule extends ZfaModule {
     final port = _port;
     // Only a port the module minted is released through the registry: an
     // injected port belongs to its caller. `reset()` disposes the port it
-    // forgets, so a restart mints a fresh one instead of re-registering a
-    // disposed object.
+    // forgets and mints a fresh replacement through the registry, so _port
+    // is re-pointed at that same fresh instance: between stop() and start()
+    // the two stay coherent and start() re-registers the identical object.
     if (_ownsPort &&
         port is ZuraffaIntentsPlatform &&
         identical(ZuraffaIntentsPlatform.instance, port)) {
       await ZuraffaIntentsPlatform.reset();
-      _port = MethodChannelZuraffaIntentsPlatform();
+      _port = ZuraffaIntentsPlatform.instance;
     }
   }
 }

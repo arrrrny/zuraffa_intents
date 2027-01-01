@@ -67,6 +67,34 @@ class ScriptedShareIntentPort implements ShareIntentPort {
   Stream<SharedMedia> get sharedMediaStream => _stream;
 }
 
+/// A port that throws from every inbound method — the adversarial edge the
+/// U18 mask did not cover (it scripts a port that *answers* `Err`). The
+/// facade must normalize the throw into an [AppFailure] instead of leaking
+/// the raw exception through the typed boundary.
+class _ThrowingPort implements ShareIntentPort {
+  @override
+  Future<Result<SharedMedia?, AppFailure>> getInitialSharedMedia(
+    ZfaContext context,
+  ) async => throw StateError('driver blew up');
+
+  @override
+  Future<Result<void, AppFailure>> recordSentMessage({
+    required String conversationIdentifier,
+    required String conversationName,
+    String? conversationImageFilePath,
+    String? serviceName,
+    required ZfaContext context,
+  }) async => throw StateError('driver blew up');
+
+  @override
+  Future<Result<void, AppFailure>> resetInitialSharedMedia(
+    ZfaContext context,
+  ) async => throw StateError('driver blew up');
+
+  @override
+  Stream<SharedMedia> get sharedMediaStream => const Stream.empty();
+}
+
 SharedMedia _fullMedia() => SharedMedia.fromTrusted(
   attachments: [
     SharedAttachment.fromTrusted(
@@ -501,6 +529,28 @@ void main() {
       );
       await module.stop();
       expect(module.isStarted, isFalse, reason: 'stop is idempotent');
+    });
+
+    test('U20: a throwing port is normalized to Err on every inbound '
+        'method', () async {
+      final service = ShareIntentService(port: _ThrowingPort());
+      final ctx = ZfaContext.root();
+
+      final initial = await service.getInitialSharedMedia(ctx);
+      expect(initial.isErr, isTrue);
+      expect(initial.errorOrNull, isA<AppFailure>());
+
+      final recorded = await service.recordSentMessage(
+        conversationIdentifier: 'c',
+        conversationName: 'n',
+        context: ctx,
+      );
+      expect(recorded.isErr, isTrue);
+      expect(recorded.errorOrNull, isA<AppFailure>());
+
+      final reset = await service.resetInitialSharedMedia(ctx);
+      expect(reset.isErr, isTrue);
+      expect(reset.errorOrNull, isA<AppFailure>());
     });
   });
 }

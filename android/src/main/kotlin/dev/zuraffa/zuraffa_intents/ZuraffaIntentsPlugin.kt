@@ -20,6 +20,19 @@ import java.net.URLConnection
 
 private const val kEventsChannel = "dev.zuraffa.zuraffa_intents/sharedMediaStream"
 
+/**
+ * Reports "no launchable activity" to the Dart side with the stable AppFailure
+ * code NO_LAUNCH_ACTIVITY. FlutterError is no longer shipped by Flutter 3.50.x
+ * (it is absent from io.flutter.plugin.common in the SDK the android build
+ * compiles against), and 8f1894b's pigeon-generated codec derives a non-FlutterError
+ * Throwable's code from its simple class name — hence this private class whose
+ * name carries the code and whose toString() carries the message. Do not rename
+ * this class: the code depends on it.
+ */
+private class NO_LAUNCH_ACTIVITY(private val msg: String) : Exception(msg) {
+  override fun toString() = msg
+}
+
 /** ZuraffaIntentsPlugin */
 class ZuraffaIntentsPlugin: FlutterPlugin, Messages.ZuraffaIntentsApi, EventChannel.StreamHandler, ActivityAware, PluginRegistry.NewIntentListener {
   private var initialMedia: Messages.SharedMedia? = null
@@ -47,9 +60,14 @@ class ZuraffaIntentsPlugin: FlutterPlugin, Messages.ZuraffaIntentsApi, EventChan
     result?.success(initialMedia)
   }
 
-  override fun recordSentMessage(media: Messages.SharedMedia) {
+  override fun recordSentMessage(media: Messages.SharedMedia, result: Messages.Result<Void>) {
     val packageName = applicationContext.packageName
-    val intent = Intent(applicationContext, Class.forName("$packageName.MainActivity")).apply {
+    val launch = applicationContext.packageManager.getLaunchIntentForPackage(packageName)
+    if (launch == null) {
+      result.error(NO_LAUNCH_ACTIVITY("Host app declares no launchable activity for $packageName"))
+      return
+    }
+    val intent = Intent(launch).apply {
       action = Intent.ACTION_SEND
       putExtra("conversationIdentifier", media.conversationIdentifier)
     }
@@ -77,6 +95,7 @@ class ZuraffaIntentsPlugin: FlutterPlugin, Messages.ZuraffaIntentsApi, EventChan
     val shortcut = shortcutBuilder.build()
 
     ShortcutManagerCompat.addDynamicShortcuts(applicationContext, listOf(shortcut))
+    result.success(null)
   }
 
   override fun resetInitialSharedMedia() {
@@ -121,31 +140,10 @@ class ZuraffaIntentsPlugin: FlutterPlugin, Messages.ZuraffaIntentsApi, EventChan
   }
 
   private fun handleIntent(intent: Intent, initial: Boolean) {
-    val attachments: List<Messages.SharedAttachment>?
-    val text: String?
     val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
-    when {
-      (intent.type?.startsWith("text") != true)
-              && (intent.action == Intent.ACTION_SEND
-              || intent.action == Intent.ACTION_SEND_MULTIPLE) -> { // Sharing images or videos
-
-        attachments = attachmentsFromIntent(intent)
-        text = null
-      }
-      (intent.type == null || intent.type?.startsWith("text") == true)
-              &&       intent.action == Intent.ACTION_SEND -> { // Sharing text
-        text = intent.getStringExtra(Intent.EXTRA_TEXT)
-        attachments = if (text == null) {
-          attachmentsFromIntent(intent)
-        } else {
-          null
-        }
-      }
-      else -> {
-        attachments = null
-        text = null
-      }
-    }
+    val isSend = intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE
+    val attachments = if (isSend) attachmentsFromIntent(intent) else null
+    val text = if (isSend) intent.getStringExtra(Intent.EXTRA_TEXT) else null
     val conversationIdentifier = intent.getStringExtra("android.intent.extra.shortcut.ID") ?: intent.getStringExtra("conversationIdentifier")
     if (attachments != null || text != null || conversationIdentifier != null) {
       val media = Messages.SharedMedia.Builder().setAttachments(attachments).setContent(text).setConversationIdentifier(conversationIdentifier).setSubject(subject).build()
