@@ -41,11 +41,21 @@ public class ZuraffaIntentsPlugin: NSObject, FlutterPlugin, FlutterStreamHandler
     }
 
     public func hasMatchingSchemePrefix(url: URL?) -> Bool {
-        if let url = url, let appDomain = Bundle.main.bundleIdentifier {
-            return url.absoluteString.hasPrefix("\(self.customSchemePrefix)-\(appDomain)")
-                || url.absoluteString.hasPrefix("file://")
-        }
-        return false
+        guard let url = url else { return false }
+        if let appDomain = Bundle.main.bundleIdentifier,
+           url.absoluteString.hasPrefix("\(customSchemePrefix)-\(appDomain)") { return true }
+        return isContainerFileURL(url)
+    }
+
+    // Same scoping as iOS: a file:// URL is claimed only when it points inside
+    // this plugin's App Group container; any other file:// URL must fall
+    // through to the other handlers instead of being swallowed (#78).
+    private func isContainerFileURL(_ url: URL) -> Bool {
+        guard url.isFileURL else { return false }
+        let appGroupId = (Bundle.main.object(forInfoDictionaryKey: "AppGroupId") as? String)
+            ?? "group.\(Bundle.main.bundleIdentifier!)"
+        guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupId) else { return false }
+        return url.path.hasPrefix(container.path)
     }
 
     public func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool)
