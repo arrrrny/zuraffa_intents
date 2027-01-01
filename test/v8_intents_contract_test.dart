@@ -582,5 +582,23 @@ void main() {
       await ZuraffaIntentsPlatform.reset();
       expect(port.disposed, isTrue);
     });
+
+    test('an owned port stays coherent across stop/start', () async {
+      final module = IntentsModule();
+      await module.start(ZfaContext.root());
+      final owned = module.port;
+      expect(identical(ZuraffaIntentsPlatform.instance, owned), isTrue);
+      await module.stop();
+      expect(identical(ZuraffaIntentsPlatform.instance, module.port), isTrue);
+      expect(
+        identical(module.port, owned),
+        isFalse,
+        reason: 'stop released the owned port and minted one replacement',
+      );
+      await module.start(ZfaContext.root());
+      expect(identical(ZuraffaIntentsPlatform.instance, module.port), isTrue);
+      await module.stop();
+      await ZuraffaIntentsPlatform.reset();
+    });
   });
 }
