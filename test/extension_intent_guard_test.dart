@@ -162,4 +162,41 @@ void main() {
       );
     });
   });
+
+  group('file:// URL claim scoping (#78)', () {
+    test('file URLs are claimed only inside the App Group container', () {
+      const iosPath =
+          'ios/zuraffa_intents/Sources/zuraffa_intents/ZuraffaIntentsPlugin.swift';
+      const macosPath =
+          'macos/zuraffa_intents/Sources/zuraffa_intents/ZuraffaIntentsPlugin.swift';
+      for (final path in [iosPath, macosPath]) {
+        final body = _functionBody(path, 'func hasMatchingSchemePrefix');
+        expect(
+          body,
+          contains('isContainerFileURL('),
+          reason:
+              '$path: hasMatchingSchemePrefix must route a file:// URL '
+              'through the App Group container check instead of claiming it '
+              'on a bare scheme',
+        );
+        expect(
+          body,
+          contains(
+            'containerURL(forSecurityApplicationGroupIdentifier: appGroupId)',
+          ),
+          reason:
+              '$path: the container lookup must use the App Group '
+              'containerURL, scoped to the plugin\'s own container',
+        );
+        expect(
+          body,
+          isNot(contains('hasPrefix("file://")')),
+          reason:
+              '$path: a bare file:// prefix must not claim the URL — that '
+              'is the bug (#78): non-container file URLs must fall through '
+              'to other handlers',
+        );
+      }
+    });
+  });
 }
