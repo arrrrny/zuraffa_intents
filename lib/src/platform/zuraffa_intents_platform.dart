@@ -10,6 +10,7 @@ import '../domain/entities/shared_media/shared_media.dart';
 import '../domain/intents/intents_port.dart';
 import '../domain/intents/share_intent_port.dart';
 import '../domain/outbound/share_sender_port.dart';
+import 'intents_error_normalizer.dart';
 import 'method_channel/method_channel_share_intent_port.dart';
 import 'share_plus/share_plus_share_sender_port.dart';
 
@@ -99,31 +100,6 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
   @override
   Future<void> dispose() async {}
 
-  /// The boundary policy for one thrown platform error: the closed
-  /// [AppFailure] vocabulary, shared by the outbound [Result] methods and the
-  /// live stream so no raw channel error reaches a caller.
-  static AppFailure _normalize(Object error, [StackTrace? stackTrace]) {
-    if (error is AppFailure) return error;
-    if (error is MissingPluginException) {
-      return IntentsFailure.unsupportedPlatform('$error');
-    }
-    if (error is PlatformException) {
-      if (error.code == 'channel-error') {
-        return IntentsFailure.channelError(
-          error.message ?? 'Unable to establish connection on channel.',
-        );
-      }
-      return AppFailure.unexpected(
-        code: error.code,
-        message: error.message ?? error.code,
-      );
-    }
-    if (error is TypeError || error is FormatException || error is RangeError) {
-      return IntentsFailure.malformedPayload('$error');
-    }
-    return AppFailure.from(error, stackTrace ?? StackTrace.current);
-  }
-
   Future<Result<T, AppFailure>> _guard<T>(
     ZfaContext context,
     Future<T> Function() body,
@@ -138,7 +114,7 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
     } on ZfaContextAbortedException catch (aborted) {
       return Err<T, AppFailure>(aborted.failure);
     } catch (error, stackTrace) {
-      return Err<T, AppFailure>(_normalize(error, stackTrace));
+      return Err<T, AppFailure>(normalizeIntentsError(error, stackTrace));
     }
   }
 
@@ -155,7 +131,7 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
     try {
       return await call();
     } catch (error, stackTrace) {
-      return Err<T, AppFailure>(_normalize(error, stackTrace));
+      return Err<T, AppFailure>(normalizeIntentsError(error, stackTrace));
     }
   }
 
@@ -264,7 +240,10 @@ final class MethodChannelZuraffaIntentsPlatform extends ZuraffaIntentsPlatform {
           },
           onError: (Object error, StackTrace stackTrace) {
             if (closed) return;
-            controller.addError(_normalize(error, stackTrace), stackTrace);
+            controller.addError(
+              normalizeIntentsError(error, stackTrace),
+              stackTrace,
+            );
           },
           onDone: finish,
         );

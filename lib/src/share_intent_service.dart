@@ -6,6 +6,7 @@ import 'data/outbound/in_memory_share_sender_adapter.dart';
 import 'domain/entities/shared_media/shared_media.dart';
 import 'domain/intents/share_intent_port.dart';
 import 'domain/outbound/share_sender_port.dart';
+import 'platform/intents_error_normalizer.dart';
 import 'platform/method_channel/method_channel_share_intent_port.dart';
 import 'platform/share_plus/share_plus_share_sender_port.dart';
 
@@ -117,14 +118,17 @@ class ShareIntentService {
     required ZfaContext context,
   }) {
     return _guard
-        .run(
-          () => senderPort.shareText(
-            text: text,
-            subject: subject,
-            anchor: anchor,
-          ),
-          context: context,
-        )
+        .run(() async {
+          try {
+            return await senderPort.shareText(
+              text: text,
+              subject: subject,
+              anchor: anchor,
+            );
+          } catch (error, stackTrace) {
+            throw normalizeIntentsError(error, stackTrace);
+          }
+        }, context: context)
         .then(requireSharePresented);
   }
 
@@ -139,15 +143,18 @@ class ShareIntentService {
     required ZfaContext context,
   }) {
     return _guard
-        .run(
-          () => senderPort.shareFiles(
-            files: files,
-            subject: subject,
-            mimeHints: mimeHints,
-            anchor: anchor,
-          ),
-          context: context,
-        )
+        .run(() async {
+          try {
+            return await senderPort.shareFiles(
+              files: files,
+              subject: subject,
+              mimeHints: mimeHints,
+              anchor: anchor,
+            );
+          } catch (error, stackTrace) {
+            throw normalizeIntentsError(error, stackTrace);
+          }
+        }, context: context)
         .then(requireSharePresented);
   }
 }
