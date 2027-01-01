@@ -163,6 +163,48 @@ void main() {
             'stdout is never captured, so the log goes through os_log/Logger',
       );
     });
+
+    test('iOS handleInputItems does not redirect after a failed attachment', () {
+      final body = _functionBody(
+        _iosController,
+        'func handleInputItems() async',
+      );
+      expect(
+        body,
+        contains('if !failed {'),
+        reason:
+            'a failed attachment must gate the host-app open: the loop sets '
+            'failed and breaks on error, and redirectToHostApp runs only '
+            'when nothing failed',
+      );
+      expect(
+        body,
+        contains('redirectToHostApp()'),
+        reason:
+            'the host app must still be reachable when every attachment '
+            'succeeds',
+      );
+      expect(
+        body,
+        contains('break'),
+        reason:
+            'the intake must stop the loop at the first failure instead of '
+            'continuing with a partial payload',
+      );
+      for (final handler in ['handleVideos', 'handleFiles', 'handleData']) {
+        final handlerBody = _functionBody(
+          _iosController,
+          'func $handler(content: NSExtensionItem, attachment: NSItemProvider, index: Int)',
+        );
+        expect(
+          RegExp(r'dismissWithError\(\)\s*\n\s*return').hasMatch(handlerBody),
+          isTrue,
+          reason:
+              '$handler must return after dismissWithError so a failed '
+              'attachment stops the handler instead of falling through',
+        );
+      }
+    });
   });
 
   group('file:// URL claim scoping (#78)', () {

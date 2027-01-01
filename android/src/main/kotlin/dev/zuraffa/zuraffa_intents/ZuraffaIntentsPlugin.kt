@@ -140,31 +140,10 @@ class ZuraffaIntentsPlugin: FlutterPlugin, Messages.ZuraffaIntentsApi, EventChan
   }
 
   private fun handleIntent(intent: Intent, initial: Boolean) {
-    val attachments: List<Messages.SharedAttachment>?
-    val text: String?
     val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
-    when {
-      (intent.type?.startsWith("text") != true)
-              && (intent.action == Intent.ACTION_SEND
-              || intent.action == Intent.ACTION_SEND_MULTIPLE) -> { // Sharing images or videos
-
-        attachments = attachmentsFromIntent(intent)
-        text = null
-      }
-      (intent.type == null || intent.type?.startsWith("text") == true)
-              &&       intent.action == Intent.ACTION_SEND -> { // Sharing text
-        text = intent.getStringExtra(Intent.EXTRA_TEXT)
-        attachments = if (text == null) {
-          attachmentsFromIntent(intent)
-        } else {
-          null
-        }
-      }
-      else -> {
-        attachments = null
-        text = null
-      }
-    }
+    val isSend = intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE
+    val attachments = if (isSend) attachmentsFromIntent(intent) else null
+    val text = if (isSend) intent.getStringExtra(Intent.EXTRA_TEXT) else null
     val conversationIdentifier = intent.getStringExtra("android.intent.extra.shortcut.ID") ?: intent.getStringExtra("conversationIdentifier")
     if (attachments != null || text != null || conversationIdentifier != null) {
       val media = Messages.SharedMedia.Builder().setAttachments(attachments).setContent(text).setConversationIdentifier(conversationIdentifier).setSubject(subject).build()
