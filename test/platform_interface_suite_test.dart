@@ -397,6 +397,34 @@ void main() {
         );
       },
     );
+
+    test('U29: getInitialSharedMedia maps a thrown '
+        'PlatformException(code: channel-error) to '
+        'IntentsFailure.channelError', () async {
+      final binding = TestDefaultBinaryMessengerBinding.instance;
+      final port = MethodChannelShareIntentPort();
+      const channel = BasicMessageChannel<Object?>(
+        'dev.flutter.pigeon.ZuraffaIntentsApi.getInitialSharedMedia',
+        ShareIntentsApiCodec(),
+      );
+
+      binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+        channel,
+        (message) async =>
+            throw PlatformException(code: 'channel-error', message: 'x'),
+      );
+
+      final result = await port.getInitialSharedMedia(ZfaContext.root());
+      expect(result.isErr, isTrue);
+      expect(result.errorOrNull, isA<AppFailure>());
+      expect(result.errorOrNull!.code, IntentsFailureCodes.channelError);
+      expect(result.errorOrNull!.message, 'x');
+
+      binding.defaultBinaryMessenger.setMockDecodedMessageHandler<Object?>(
+        channel,
+        null,
+      );
+    });
   });
 
   group('MethodChannelShareIntentPort — recordSentMessage (FR-006)', () {
@@ -620,6 +648,54 @@ void main() {
           MethodChannelShareIntentPort().sharedMediaStream,
         ),
         isFalse,
+      );
+    });
+
+    test('U34b: sharedMediaStream normalizes a malformed native event to '
+        'IntentsFailure.malformedPayload, not a raw TypeError', () async {
+      final binding = TestDefaultBinaryMessengerBinding.instance;
+      final port = MethodChannelShareIntentPort();
+      const eventChannelName = 'dev.zuraffa.zuraffa_intents/sharedMediaStream';
+
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel(eventChannelName),
+        (call) async {
+          return call.method == 'listen'
+              ? const StandardMethodCodec().encodeSuccessEnvelope(null)
+              : null;
+        },
+      );
+
+      final errors = <Object>[];
+      final subscription = port.sharedMediaStream.listen(
+        (_) {},
+        onError: errors.add,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      // The natives push a malformed event: `attachments` is not a list,
+      // so the unchecked `as List<Object?>?` cast in `decodeSharedMedia`
+      // throws — the stream must surface an AppFailure, not the raw TypeError.
+      await binding.defaultBinaryMessenger.handlePlatformMessage(
+        eventChannelName,
+        const StandardMethodCodec().encodeSuccessEnvelope(<Object?, Object?>{
+          'attachments': 'not-a-list',
+        }),
+        (_) {},
+      );
+
+      await Future<void>.delayed(Duration.zero);
+      expect(errors, hasLength(1));
+      expect(errors.single, isA<AppFailure>());
+      expect(
+        (errors.single as AppFailure).code,
+        IntentsFailureCodes.malformedPayload,
+      );
+
+      await subscription.cancel();
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel(eventChannelName),
+        null,
       );
     });
   });

@@ -289,6 +289,8 @@ void main() {
 
       expect(result.isErr, isTrue);
       expect(result.errorOrNull, isA<AppFailure>());
+      expect(result.errorOrNull!.code, IntentsFailureCodes.channelError);
+      expect(result.errorOrNull!.message, 'gone');
       expect(port.recordedTextArgs, hasLength(1));
     });
 
