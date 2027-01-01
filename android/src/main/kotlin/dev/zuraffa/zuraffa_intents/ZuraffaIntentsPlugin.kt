@@ -16,6 +16,7 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.*
+import io.flutter.plugin.common.FlutterError
 import java.net.URLConnection
 
 private const val kEventsChannel = "dev.zuraffa.zuraffa_intents/sharedMediaStream"
