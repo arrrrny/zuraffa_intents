@@ -75,7 +75,7 @@ func ZuraffaIntentsApiGetCodec() -> (NSObjectProtocol & FlutterMessageCodec) {
 
 protocol ZuraffaIntentsApi: AnyObject {
     func getInitialSharedMedia(_ error: AutoreleasingUnsafeMutablePointer<FlutterError?>) -> SharedMedia?
-    func recordSentMessage(_ media: SharedMedia?, error: AutoreleasingUnsafeMutablePointer<FlutterError?>)
+    func recordSentMessage(_ media: SharedMedia?, completion: @escaping (FlutterError?) -> Void)
     func resetInitialSharedMedia(_ error: AutoreleasingUnsafeMutablePointer<FlutterError?>)
 }
 
@@ -106,11 +106,9 @@ func ZuraffaIntentsApiSetup(_ binaryMessenger: FlutterBinaryMessenger, _ api: (N
             if let args = message as? NSArray {
                 media = args[0] as? SharedMedia
             }
-            var error: FlutterError?
-            
-            api.recordSentMessage(media, error: &error)
-            
-            callback(wrapResult(nil, error))
+            api.recordSentMessage(media) { error in
+                callback(wrapResult(nil, error))
+            }
         }
     }
     do {

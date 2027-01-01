@@ -302,6 +302,7 @@ void main() {
         outbound: _RecordingOutbound(),
       );
       final context = ZfaContext.root();
+      final before = context.cancellation.cancelListenerCount;
       final events = <SharedMedia>[];
       final errors = <Object>[];
       final done = Completer<void>();
@@ -314,10 +315,72 @@ void main() {
       context.cancellation.cancel('closed');
       await done.future.timeout(const Duration(seconds: 2));
       await subscription.cancel();
+      await Future<void>.delayed(Duration.zero);
 
       expect(events, <SharedMedia>[ShareFixtures.incomingText()]);
       expect(errors, hasLength(1));
       expect(errors.single, isA<AppFailure>());
+      expect(
+        context.cancellation.cancelListenerCount,
+        before,
+        reason: 'the kernel-fired path detaches its listener',
+      );
+    });
+
+    test(
+      'a cancelled subscription detaches its cancellation listener',
+      () async {
+        final context = ZfaContext.root();
+        final platform = MethodChannelZuraffaIntentsPlatform(
+          inbound: _ScriptedInbound(),
+          outbound: _RecordingOutbound(),
+        );
+        final before = context.cancellation.cancelListenerCount;
+        final subscription = platform.watchSharedMedia(context).listen((_) {});
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          context.cancellation.cancelListenerCount,
+          before + 1,
+          reason:
+              'the live stream registers a detachable cancellation listener',
+        );
+        await subscription.cancel();
+        expect(
+          context.cancellation.cancelListenerCount,
+          before,
+          reason: 'cancelling the subscription detaches the listener',
+        );
+      },
+    );
+
+    test('a completed stream detaches its cancellation listener', () async {
+      final inbound = _ScriptedInbound();
+      final context = ZfaContext.root();
+      final platform = MethodChannelZuraffaIntentsPlatform(
+        inbound: inbound,
+        outbound: _RecordingOutbound(),
+      );
+      final before = context.cancellation.cancelListenerCount;
+      final done = Completer<void>();
+      final subscription = platform
+          .watchSharedMedia(context)
+          .listen((_) {}, onDone: done.complete);
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        context.cancellation.cancelListenerCount,
+        before + 1,
+        reason: 'the live stream registers a detachable cancellation listener',
+      );
+
+      inbound.controller.close();
+      await done.future.timeout(const Duration(seconds: 2));
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        context.cancellation.cancelListenerCount,
+        before,
+        reason: 'finishing the stream detaches the listener',
+      );
+      await subscription.cancel();
     });
 
     test(
@@ -370,6 +433,32 @@ void main() {
 
       expect(result.isErr, isTrue);
       expect(result.errorOrNull?.code, IntentsFailureCodes.unsupportedPlatform);
+    });
+
+    test('an unsupported platform answers the typed failure on the outbound '
+        'path without touching the sender', () async {
+      final outbound = _RecordingOutbound();
+      final platform = MethodChannelZuraffaIntentsPlatform(
+        supported: false,
+        outbound: outbound,
+      );
+      expect(platform.isSupported, isFalse);
+
+      expect(
+        (await platform.shareText(
+          text: 'x',
+          context: ZfaContext.root(),
+        )).errorOrNull?.code,
+        IntentsFailureCodes.unsupportedPlatform,
+      );
+      expect(
+        (await platform.shareFiles(
+          files: ['a'],
+          context: ZfaContext.root(),
+        )).errorOrNull?.code,
+        IntentsFailureCodes.unsupportedPlatform,
+      );
+      expect(outbound.texts, isEmpty);
     });
   });
 

@@ -14,9 +14,19 @@ ambiguous-import defect (zuraffa#2717). dev.70 activates clean and passes proof/
 Tracked upstream: arrrrny/zuraffa#2718 (open, dev.52), arrrrny/zuraffa#2717 (closed, dev.72/74).
 
 ## What changed
-- .github/workflows/ci.yml: both zfa jobs activate zuraffa_codegen 8.0.0-dev.70 instead of
+- .github/workflows/ci.yml: both `proof` and `tdd` jobs activate zuraffa_codegen 8.0.0-dev.70 instead of
   8.0.0-dev.52, with a WORKAROUND(zfa-cli-dev52) comment pointing here.
+- .workarounds/zfa-cli-dev52/workaround.md (this file).
+
+## Proper implementation plan
+When upstream publishes a zuraffa_codegen that compiles cleanly (non-dev or a fixed dev),
+re-point both ci.yml pins to it, re-run `zfa proof check` + `zfa tdd verify --branch` to
+confirm, and remove this workaround and the WORKAROUND markers.
+
+## Issue
+https://github.com/arrrrny/zuraffa/issues/2718
 
 ## Exit criteria
-When upstream ships a fixed zfa CLI (zuraffa_codegen without the ambiguous dual `Field` import),
-re-pin both jobs to that version and delete this workaround directory + the WORKAROUND comments.
+- A zuraffa_codegen release that is not a broken dev build is available (or #2718/#2717 close
+  with a recommended good version) -> re-pin ci.yml to it and remove this workaround + markers.
+- Re-verify proof/tdd with the new pin before removing the markers.
